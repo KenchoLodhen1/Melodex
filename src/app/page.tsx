@@ -1,9 +1,5 @@
-import { HeroBanner } from "@/app/ui/homepage/heroBanner/heroBanner";
+import { Homepage } from "@/app/ui/homepage/homepage";
 
 export default function HomePage() {
-  return (
-    <main>
-      <HeroBanner />
-    </main>
-  );
+  return <Homepage />;
 }
