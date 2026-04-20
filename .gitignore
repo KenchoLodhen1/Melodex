@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.next-dev/
 coverage/
 dist/
 .turbo/
@@ -22,3 +23,5 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+reference.html
