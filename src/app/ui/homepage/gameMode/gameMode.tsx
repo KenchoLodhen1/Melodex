@@ -30,6 +30,12 @@ export function GameMode() {
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
   const [hasPlayedDefaultHeadingIntro, setHasPlayedDefaultHeadingIntro] = useState(false);
 
+  const defaultHeadingClassName = hasPlayedDefaultHeadingIntro
+    ? "inline-block"
+    : hasEnteredViewport
+      ? "game-mode-heading-intro"
+      : "inline-block origin-center scale-[0.94] opacity-0";
+
   const items: CircleMenuItem[] = GAME_MODE_LIST.map((mode) => ({
     description: mode.homepageDescription,
     label: mode.label,
@@ -141,7 +147,7 @@ export function GameMode() {
             </span>
           ) : (
             <span
-              className={hasEnteredViewport && !hasPlayedDefaultHeadingIntro ? "game-mode-heading-intro" : undefined}
+              className={defaultHeadingClassName}
               onAnimationEnd={() => setHasPlayedDefaultHeadingIntro(true)}
             >
               Choose how you want to play.

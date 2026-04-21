@@ -219,6 +219,124 @@ html {
   will-change: transform, opacity, filter, letter-spacing;
 }
 
+@keyframes play-mode-grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-4rem, 3rem, 0);
+  }
+}
+
+.play-mode-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-position: center;
+  background-size: 9rem 9rem;
+  mask-image: radial-gradient(circle at center, black 0, black 42%, transparent 82%);
+  animation: play-mode-grid-drift 34s linear infinite;
+  will-change: transform;
+}
+
+@keyframes play-mode-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(1.2rem, -1.6rem, 0) scale(1.05);
+  }
+}
+
+.play-mode-orb {
+  filter: blur(14px);
+  animation: play-mode-orb-drift 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.play-mode-panel-float {
+  animation: none;
+}
+
+@keyframes play-mode-score-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(125, 92, 255, 0.24),
+      0 0 42px rgba(45, 212, 168, 0.12);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 12px rgba(125, 92, 255, 0),
+      0 0 64px rgba(45, 212, 168, 0.18);
+  }
+}
+
+.play-mode-score-pulse {
+  animation: play-mode-score-pulse 4.6s ease-in-out infinite;
+}
+
+@keyframes play-mode-eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.play-mode-eq-bar {
+  transform-origin: center bottom;
+  animation: play-mode-eq-bounce 1.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes play-mode-sheen {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.play-mode-sheen {
+  background-size: 180% 180%;
+  animation: play-mode-sheen 12s ease-in-out infinite;
+}
+
+.play-mode-search-input {
+  color-scheme: dark;
+}
+
+.play-mode-search-input::selection {
+  color: #fff;
+  background: rgba(141, 120, 255, 0.35);
+}
+
+.play-mode-search-input::-moz-selection {
+  color: #fff;
+  background: rgba(141, 120, 255, 0.35);
+}
+
+.play-mode-search-input:-webkit-autofill,
+.play-mode-search-input:-webkit-autofill:hover,
+.play-mode-search-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  transition: background-color 9999s ease-out 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-copy-slide-in {
     animation: none;
@@ -233,6 +351,30 @@ html {
   }
 
   .game-mode-hover-mechanical {
+    animation: none;
+  }
+
+  .play-mode-grid {
+    animation: none;
+  }
+
+  .play-mode-orb {
+    animation: none;
+  }
+
+  .play-mode-panel-float {
+    animation: none;
+  }
+
+  .play-mode-score-pulse {
+    animation: none;
+  }
+
+  .play-mode-eq-bar {
+    animation: none;
+  }
+
+  .play-mode-sheen {
     animation: none;
   }
 }

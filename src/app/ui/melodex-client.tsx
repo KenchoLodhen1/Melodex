@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  ArrowLeft,
+  AudioLines,
+  Disc3,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Target
+} from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useMemo, useState, type CSSProperties } from "react";
 
@@ -10,9 +19,16 @@ import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 const DEFAULT_PROVIDER: MusicProviderName = "deezer";
 const TARGET_SCORE = 10;
 const panelClassName =
-  "rounded-[2rem] border border-slate-200/70 bg-white/75 p-5 shadow-2xl shadow-slate-900/8 backdrop-blur xl:p-6";
+  "relative overflow-hidden rounded-[2rem] border border-white/12 bg-white/[0.07] p-5 shadow-[0_24px_90px_rgba(3,6,20,0.45)] backdrop-blur-2xl xl:p-6";
+const sectionEyebrowClassName = "text-[0.68rem] font-bold uppercase tracking-[0.34em] text-[#a79dff]";
+const metricCardClassName =
+  "rounded-[1.5rem] border border-white/10 bg-black/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
 const emptyStateClassName =
-  "grid min-h-56 place-items-center rounded-[1.75rem] border border-dashed border-slate-300/80 bg-white/45 px-6 text-center text-slate-500";
+  "grid min-h-[24rem] place-items-center rounded-[1.8rem] border border-dashed border-white/12 bg-black/10 px-6 text-center text-white/60";
+const primaryActionClassName =
+  "inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7d5cff] px-5 py-3.5 text-base font-semibold text-white shadow-[0_18px_42px_rgba(125,92,255,0.28)] transition hover:-translate-y-0.5 hover:bg-[#8b6bff] disabled:cursor-not-allowed disabled:opacity-70";
+const secondaryActionClassName =
+  "inline-flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.07] px-5 py-3.5 text-base font-semibold text-white/82 transition hover:-translate-y-0.5 hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-70";
 
 type QuestionOption = {
   trackId: string;
@@ -86,6 +102,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
   const [selectedArtist, setSelectedArtist] = useState<NormalizedArtist | null>(null);
   const [question, setQuestion] = useState<QuestionPayload | null>(null);
   const [answer, setAnswer] = useState<AnswerPayload | null>(null);
+  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingQuestion, setIsLoadingQuestion] = useState(false);
@@ -100,6 +117,15 @@ export function MelodexClient({ mode }: MelodexClientProps) {
   const isCatalogExhausted = isCatalogComplete;
   const isGameOver = hasReachedTargetScore || isCatalogExhausted;
   const artistKnowledgePercentage = roundsPlayed > 0 ? Math.round((score / roundsPlayed) * 100) : 0;
+  const scorePercentage = Math.min((score / TARGET_SCORE) * 100, 100);
+  const selectedArtistName = selectedArtist?.name ?? "this artist";
+  const selectedArtistImageUrl = selectedArtist?.imageUrl;
+  const catalogProgress =
+    sessionTrackCount === null
+      ? "Not loaded"
+      : `${Math.min(seenQuestionTokens.length, sessionTrackCount)} / ${sessionTrackCount}`;
+  const songsRemaining = sessionTrackCount === null ? null : Math.max(sessionTrackCount - seenQuestionTokens.length, 0);
+  const liveRoundNumber = roundsPlayed + (question || isLoadingQuestion ? 1 : 0);
   const correctTrackId = answer?.correctTrackId ?? null;
   const correctOption = useMemo(
     () => question?.options.find((option) => option.trackId === correctTrackId) ?? null,
@@ -130,6 +156,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
       setSelectedArtist(null);
       setQuestion(null);
       setAnswer(null);
+      setSelectedTrackId(null);
       setScore(0);
       setRoundsPlayed(0);
       setSeenQuestionTokens([]);
@@ -158,6 +185,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
     setSelectedArtist(artist);
     setQuestion(null);
     setAnswer(null);
+    setSelectedTrackId(null);
     setErrorMessage(null);
     setIsLoadingQuestion(true);
 
@@ -182,6 +210,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
       setQuestion(response.data);
       setSessionTrackCount(response.data.totalPlayableTrackCount);
       setIsCatalogComplete(false);
+      setSelectedTrackId(null);
       setSeenQuestionTokens((current) =>
         current.includes(response.data.answerToken) ? current : [...sessionTokens, response.data.answerToken]
       );
@@ -191,6 +220,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
       if (message.includes("already been used in this session")) {
         setQuestion(null);
         setAnswer(null);
+        setSelectedTrackId(null);
         setIsCatalogComplete(true);
         setErrorMessage(null);
       } else {
@@ -221,6 +251,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
       });
 
       setAnswer(response.data);
+      setSelectedTrackId(response.data.selectedTrackId);
       setRoundsPlayed((current) => current + 1);
       setScore((current) => current + response.data.points);
 
@@ -238,6 +269,7 @@ export function MelodexClient({ mode }: MelodexClientProps) {
     setSelectedArtist(null);
     setQuestion(null);
     setAnswer(null);
+    setSelectedTrackId(null);
     setErrorMessage(null);
     setSearchResults([]);
     setScore(0);
@@ -247,221 +279,473 @@ export function MelodexClient({ mode }: MelodexClientProps) {
     setIsCatalogComplete(false);
   }
 
+  function getArtistButtonClassName(artistId: string) {
+    const baseClassName =
+      "group relative overflow-hidden rounded-[1.55rem] border px-4 py-4 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-70";
+
+    if (selectedArtist?.id === artistId) {
+      return `${baseClassName} border-[#8d78ff]/45 bg-[#12172a] shadow-[0_18px_40px_rgba(125,92,255,0.12)]`;
+    }
+
+    return `${baseClassName} border-white/10 bg-white/[0.05] hover:-translate-y-1 hover:border-white/18 hover:bg-white/[0.08]`;
+  }
+
   function getOptionClassName(option: QuestionOption) {
     const baseClassName =
-      "min-h-24 rounded-[1.5rem] border px-5 py-4 text-left transition disabled:cursor-not-allowed disabled:opacity-70";
+      "group relative overflow-hidden rounded-[1.65rem] border px-4 py-4 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-75";
 
     if (!answer) {
-      return `${baseClassName} border-slate-200 bg-white/85 hover:-translate-y-0.5 hover:border-teal-600/35 hover:bg-white`;
+      if (option.trackId === selectedTrackId) {
+        return `${baseClassName} border-[#8d78ff]/60 bg-[linear-gradient(135deg,rgba(125,92,255,0.18),rgba(19,23,42,0.96),rgba(45,212,168,0.08))] shadow-[0_0_0_1px_rgba(141,120,255,0.38),0_0_32px_rgba(125,92,255,0.26),0_20px_48px_rgba(125,92,255,0.18)]`;
+      }
+
+      return `${baseClassName} border-white/10 bg-white/[0.06] hover:-translate-y-1 hover:border-[#8d78ff]/35 hover:bg-white/[0.1]`;
     }
 
     if (option.trackId === answer.correctTrackId) {
-      return `${baseClassName} border-teal-600/20 bg-teal-50 text-teal-900`;
+      return `${baseClassName} border-emerald-400/30 bg-emerald-500/12 text-emerald-50`;
     }
 
     if (option.trackId === answer.selectedTrackId) {
-      return `${baseClassName} border-rose-500/20 bg-rose-50 text-rose-900`;
+      return `${baseClassName} border-rose-400/30 bg-rose-500/12 text-rose-50`;
     }
 
-    return `${baseClassName} border-slate-200 bg-white/75 text-slate-400`;
+    return `${baseClassName} border-white/8 bg-white/[0.03] text-white/48`;
   }
 
-  return (
-    <main className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(244,162,97,0.24),transparent_28rem),radial-gradient(circle_at_top_right,rgba(0,109,119,0.18),transparent_22rem),linear-gradient(180deg,#fff9f2_0%,#f6f2ea_52%,#eef5f4_100%)]" />
+  function getOptionMetaCopy(option: QuestionOption) {
+    if (!answer) {
+      if (option.trackId === selectedTrackId) {
+        return "Selected answer";
+      }
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <section className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-          <div>
-            <div className="mb-5 flex items-center gap-3">
-              <Link
-                className="inline-flex items-center justify-center rounded-full border border-slate-200/70 bg-white/70 px-4 py-2 text-sm font-medium text-slate-600 shadow-sm backdrop-blur transition hover:bg-white"
-                href="/"
-              >
-                Home
-              </Link>
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-teal-700">Melodex</p>
-              <span className="inline-flex items-center rounded-full bg-teal-100 px-4 py-2 text-sm font-semibold text-teal-900">
-                {activeMode.label}
-              </span>
-            </div>
+      return "Lock your answer";
+    }
 
-            <h1 className="max-w-[10ch] text-5xl font-semibold tracking-tight text-slate-900 sm:text-6xl lg:text-[4.6rem] lg:leading-[0.92]">
-              Simple music trivia, wired straight into the backend.
-            </h1>
-            <p className="mt-6 max-w-4xl text-lg leading-8 text-slate-600">
-              Search for an artist, fetch a preview-based question from Deezer, and play until you reach 10 points or run
-              out of unique songs.
-            </p>
+    if (option.trackId === answer.correctTrackId) {
+      return "Correct answer";
+    }
+
+    if (option.trackId === answer.selectedTrackId) {
+      return "Your pick";
+    }
+
+    return "Round closed";
+  }
+
+  function getOptionStatusCopy(option: QuestionOption) {
+    if (!answer) {
+      if (option.trackId === selectedTrackId) {
+        return "Selected";
+      }
+
+      return "Lock in";
+    }
+
+    if (option.trackId === answer.correctTrackId) {
+      return answer.correct ? "Correct" : "Reveal";
+    }
+
+    if (option.trackId === answer.selectedTrackId) {
+      return "Missed";
+    }
+
+    return "Closed";
+  }
+
+  function renderArtistButton(artist: NormalizedArtist) {
+    return (
+      <button
+        className={getArtistButtonClassName(artist.id)}
+        disabled={isGameOver}
+        key={artist.id}
+        onClick={() => loadQuestion(artist)}
+        type="button"
+      >
+        <div className="flex items-center gap-4">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[1.15rem] border border-white/10 bg-[#0d1325]">
+            {artist.imageUrl ? (
+              <img alt={`${artist.name} artwork`} className="h-full w-full object-cover" src={artist.imageUrl} />
+            ) : (
+              <div className="grid h-full w-full place-items-center">
+                <Disc3 className="text-white/38" size={22} />
+              </div>
+            )}
           </div>
 
-          <div className="rounded-[2rem] border border-slate-200/70 bg-white/75 p-5 shadow-2xl shadow-slate-900/8 backdrop-blur">
-            <div className="grid gap-1">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Provider</span>
-              <strong className="text-4xl font-semibold text-teal-800">Deezer</strong>
-              <span className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Score</span>
-              <strong className="text-4xl font-semibold text-teal-800">
-                {score} / {TARGET_SCORE}
-              </strong>
+          <div className="min-w-0 flex-1">
+            <strong className="block truncate text-base font-semibold text-white">{artist.name}</strong>
+            <span className="mt-1 block text-sm text-white/48">{artist.provider}</span>
+          </div>
+
+          <span className="text-sm font-semibold text-white/56">
+            {selectedArtist?.id === artist.id ? "Current" : "Load"}
+          </span>
+        </div>
+      </button>
+    );
+  }
+
+  const scoreRingStyle = {
+    background: `radial-gradient(circle, rgba(7,10,20,0.94) 56%, transparent 57%), conic-gradient(#8d78ff ${scorePercentage}%, rgba(255,255,255,0.12) 0)`
+  } satisfies CSSProperties;
+
+  const knowledgeRingStyle = {
+    background: `radial-gradient(circle, rgba(7,10,20,0.94) 56%, transparent 57%), conic-gradient(#2dd4a8 ${artistKnowledgePercentage}%, rgba(255,255,255,0.12) 0)`
+  } satisfies CSSProperties;
+
+  const compactScreenArtistResults = selectedArtist ? [selectedArtist] : searchResults;
+  const isReadyToConfirmAnswer = Boolean(question && selectedTrackId && !answer);
+  const nextQuestionButtonClassName = answer || isReadyToConfirmAnswer ? primaryActionClassName : secondaryActionClassName;
+
+  return (
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#05060d] text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(125,92,255,0.22),transparent_28rem),radial-gradient(circle_at_82%_18%,rgba(45,212,168,0.14),transparent_24rem),linear-gradient(180deg,#06070e_0%,#090b16_42%,#05060d_100%)]" />
+      <div className="play-mode-grid pointer-events-none absolute inset-0 opacity-35" />
+      <div className="play-mode-orb pointer-events-none absolute -left-24 top-12 h-64 w-64 rounded-full bg-[#7d5cff]/32" />
+      <div
+        className="play-mode-orb pointer-events-none absolute -right-16 top-104 h-72 w-72 rounded-full bg-[#2dd4a8]/16"
+        style={{ animationDelay: "2.4s" }}
+      />
+
+      <div className="relative mx-auto grid w-full max-w-416 gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-stretch">
+        <div className="hero-copy-slide-in flex flex-wrap items-center gap-3 xl:col-span-2">
+          <Link
+            className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/6 px-4 py-2 text-sm font-medium text-white/74 backdrop-blur transition hover:bg-white/10"
+            href="/"
+          >
+            <ArrowLeft size={16} />
+            Home
+          </Link>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#8d78ff]/28 bg-[#7d5cff]/14 px-4 py-2 text-sm font-semibold text-[#ece8ff]">
+            <Disc3 size={16} />
+            {activeMode.label}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-sm font-medium text-white/68">
+            Live
+          </span>
+        </div>
+
+        <section className={`${panelClassName} play-mode-panel-float order-2 w-full xl:h-full xl:max-w-88`}>
+          <div className="w-full">
+            <div
+              className={`${metricCardClassName} play-mode-panel-float rounded-[1.9rem] bg-[#070b16]/80 p-6`}
+              style={{ animationDelay: "0.9s" }}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-white/45">Session score</p>
+                  <p className="mt-2 text-base text-white/58">
+                    {selectedArtist ? `Now playing ${selectedArtist.name}` : "Choose an artist to start a run."}
+                  </p>
+                </div>
+                <Target className="text-[#2dd4a8]" size={22} />
+              </div>
+
+              <div className="mt-8 grid justify-items-center gap-5">
+                <div
+                  aria-label={`Score progress: ${scorePercentage}%`}
+                  className="play-mode-score-pulse grid h-45 w-45 place-items-center rounded-full"
+                  role="img"
+                  style={scoreRingStyle}
+                >
+                  <div className="grid h-32 w-32 place-items-center rounded-full border border-white/10 bg-[#090d19]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+                    <div className="text-center">
+                      <strong className="block text-4xl font-semibold tracking-[-0.06em] text-white">
+                        {score}
+                        <span className="text-white/45">/{TARGET_SCORE}</span>
+                      </strong>
+                      <span className="mt-1 block text-xs font-bold uppercase tracking-[0.22em] text-white/45">
+                        Score
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid w-full gap-3">
+                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/4 px-4 py-3">
+                    <span className="text-sm text-white/58">Fresh clips left</span>
+                    <strong className="text-base font-semibold text-white">{songsRemaining ?? "--"}</strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/4 px-4 py-3">
+                    <span className="text-sm text-white/58">Accuracy</span>
+                    <strong className="text-base font-semibold text-white">{artistKnowledgePercentage}%</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-white/10 pt-5">
+                <div className="grid gap-3">
+                  <div className="rounded-[1.5rem] border border-white/10 bg-white/4 px-4 py-4">
+                    <span className="text-xs font-bold uppercase tracking-[0.24em] text-white/45">Target</span>
+                    <div className="mt-3 flex items-end gap-2">
+                      <strong className="text-3xl font-semibold tracking-[-0.05em] text-white">{TARGET_SCORE}</strong>
+                      <span className="pb-1 text-sm text-white/54">points to win</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-white/10 bg-white/4 px-4 py-4">
+                    <span className="text-xs font-bold uppercase tracking-[0.24em] text-white/45">Rounds</span>
+                    <div className="mt-3 flex items-end gap-2">
+                      <strong className="text-3xl font-semibold tracking-[-0.05em] text-white">{roundsPlayed}</strong>
+                      <span className="pb-1 text-sm text-white/54">completed</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-white/10 bg-white/4 px-4 py-4">
+                    <span className="text-xs font-bold uppercase tracking-[0.24em] text-white/45">Catalog</span>
+                    <div className="mt-3 flex items-end gap-2">
+                      <strong className="text-3xl font-semibold tracking-[-0.05em] text-white">{catalogProgress}</strong>
+                      <span className="pb-1 text-sm text-white/54">clips loaded</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <aside className={panelClassName}>
+        <section className={`${panelClassName} play-mode-panel-float order-1 xl:h-full`} style={{ animationDelay: "0.25s" }}>
+          <div className="grid gap-0 xl:h-full xl:grid-cols-[390px_minmax(0,1fr)]">
+            <aside className="pb-6 xl:h-full xl:pb-0 xl:pr-8">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.26em] text-teal-700">1. Find an artist</p>
-                <h2 className="mt-2 text-[2rem] font-semibold tracking-tight text-slate-900">Artist Search</h2>
+                <p className={sectionEyebrowClassName}>1. Find An Artist</p>
               </div>
-              <button
-                className="rounded-2xl bg-slate-100 px-4 py-3 text-base font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-slate-200"
-                onClick={resetSession}
-                type="button"
-              >
+              <button className={secondaryActionClassName} onClick={resetSession} type="button">
+                <RotateCcw size={16} />
                 Reset
               </button>
             </div>
 
             <form className="mb-5" onSubmit={searchArtists}>
-              <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="artist-search">
+              <label className="mb-2 block text-sm font-semibold text-white/72" htmlFor="artist-search">
                 Artist name
               </label>
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto]">
-                <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-lg text-slate-800 outline-none transition focus:border-teal-600/40 focus:ring-4 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:opacity-70"
-                  disabled={isGameOver}
-                  id="artist-search"
-                  name="artist-search"
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search an artist"
-                  value={query}
-                />
-                <button
-                  className="rounded-2xl bg-teal-700 px-5 py-3 text-base font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-70"
-                  disabled={isSearching || isGameOver}
-                  type="submit"
-                >
+              <div className="grid gap-3">
+                <div className="flex items-center gap-3 rounded-[1.5rem] border border-white/10 bg-black/20 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                  <Search className="shrink-0 text-white/38" size={18} />
+                  <input
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    className="play-mode-search-input w-full bg-transparent text-lg text-white caret-white outline-none placeholder:text-white/28 disabled:cursor-not-allowed disabled:opacity-70"
+                    disabled={isGameOver}
+                    id="artist-search"
+                    name="artist-search"
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search an artist"
+                    spellCheck={false}
+                    value={query}
+                  />
+                </div>
+                <button className={primaryActionClassName} disabled={isSearching || isGameOver} type="submit">
+                  <Search size={16} />
                   {isSearching ? "Searching..." : "Search"}
                 </button>
               </div>
             </form>
 
-            <div className="mb-4 flex items-center justify-between text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+            <div className="mb-4 flex items-center justify-between text-xs font-bold uppercase tracking-[0.22em] text-white/38">
               <span>Results</span>
-              <span>{searchResults.length}</span>
+              <span className="xl:hidden">{compactScreenArtistResults.length}</span>
+              <span className="hidden xl:inline">{searchResults.length}</span>
             </div>
 
-            <div className="grid gap-3">
-              {searchResults.length === 0 ? (
-                <p className="py-6 text-base leading-7 text-slate-500">Search for an artist to start a round.</p>
+            <div className="grid gap-3 xl:hidden">
+              {compactScreenArtistResults.length === 0 ? (
+                <div className="rounded-[1.5rem] border border-dashed border-white/10 bg-black/10 px-5 py-6">
+                  <p className="text-base leading-7 text-white/52">Search for an artist to load a live round.</p>
+                </div>
               ) : (
-                searchResults.map((artist) => (
-                  <button
-                    className={`flex w-full items-center justify-between gap-4 rounded-[1.5rem] border px-4 py-4 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                      selectedArtist?.id === artist.id
-                        ? "border-teal-600/25 bg-teal-50"
-                        : "border-slate-200 bg-white/85 hover:-translate-y-0.5 hover:bg-white"
-                    }`}
-                    disabled={isGameOver}
-                    key={artist.id}
-                    onClick={() => loadQuestion(artist)}
-                    type="button"
-                  >
-                    <div>
-                      <strong className="block text-base font-semibold text-slate-900">{artist.name}</strong>
-                      <span className="mt-1 block text-sm text-slate-500">{artist.provider}</span>
-                    </div>
-                    <span className="text-sm font-semibold text-slate-500">
-                      {selectedArtist?.id === artist.id ? "Current" : "Play"}
-                    </span>
-                  </button>
-                ))
+                compactScreenArtistResults.map((artist) => renderArtistButton(artist))
               )}
             </div>
-          </aside>
 
-          <section className={`${panelClassName} min-h-[34rem]`}>
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="hidden max-h-124 gap-3 overflow-y-auto pr-1 xl:grid">
+              {searchResults.length === 0 ? (
+                <div className="rounded-[1.5rem] border border-dashed border-white/10 bg-black/10 px-5 py-6">
+                  <p className="text-base leading-7 text-white/52">Search for an artist to load a live round.</p>
+                </div>
+              ) : (
+                searchResults.map((artist) => renderArtistButton(artist))
+              )}
+            </div>
+            </aside>
+
+            <section className="min-h-168 border-t border-white/10 pt-6 xl:h-full xl:min-h-0 xl:border-t-0 xl:border-l xl:pl-8 xl:pt-0">
+            <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.26em] text-teal-700">2. Play the clip</p>
-                <h2 className="mt-2 text-[2rem] font-semibold tracking-tight text-slate-900">
-                  {selectedArtist ? selectedArtist.name : "Question Area"}
-                </h2>
+                <p className={sectionEyebrowClassName}>2. Live Board</p>
+                {selectedArtist ? (
+                  <>
+                    <h2 className="mt-2 text-[2rem] font-semibold tracking-[-0.05em] text-white">{selectedArtist.name}</h2>
+                    <p className="mt-2 max-w-2xl text-sm leading-7 text-white/58">
+                      {`Round ${liveRoundNumber}. Listen to the preview, trust the read, and lock the correct song.`}
+                    </p>
+                  </>
+                ) : null}
               </div>
-              {selectedArtist ? (
-                <span className="inline-flex items-center rounded-full bg-teal-100 px-4 py-2 text-sm font-semibold text-teal-900">
-                  Artist ID {selectedArtist.id}
+
+              <div className="flex flex-wrap gap-2">
+                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/6 px-4 py-2 text-sm font-medium text-white/72">
+                  Deezer previews
                 </span>
-              ) : null}
+              </div>
             </div>
 
             {errorMessage ? (
-              <div className="mb-4 flex items-start gap-2 rounded-[1.5rem] bg-rose-50 px-4 py-4 text-rose-900">
+              <div className="mb-4 flex items-start gap-3 rounded-[1.5rem] border border-rose-400/20 bg-rose-500/12 px-4 py-4 text-rose-50">
                 <strong className="font-semibold">Error.</strong>
                 <span>{errorMessage}</span>
               </div>
             ) : null}
 
             {isGameOver ? (
-              <div className="mb-4 flex items-start gap-2 rounded-[1.5rem] bg-teal-50 px-4 py-4 text-teal-900">
-                <strong className="font-semibold">{hasReachedTargetScore ? "Congratulations." : "Game over."}</strong>
+              <div className="mb-4 flex items-start gap-3 rounded-[1.5rem] border border-emerald-400/20 bg-emerald-500/12 px-4 py-4 text-emerald-50">
+                <strong className="font-semibold">{hasReachedTargetScore ? "Run complete." : "Catalog exhausted."}</strong>
                 <span>
                   {hasReachedTargetScore
                     ? `You reached ${TARGET_SCORE} points in ${roundsPlayed} rounds.`
-                    : `You played every available previewable song in this session in ${roundsPlayed} rounds.`}
+                    : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
                 </span>
               </div>
             ) : null}
 
             {!selectedArtist ? (
               <div className={emptyStateClassName}>
-                <p className="max-w-xl text-lg leading-8 text-slate-500">
-                  Pick an artist from the search results to generate a question.
-                </p>
+                <div>
+                  <Disc3 className="mx-auto text-white/28" size={42} />
+                  <p className="mt-4 max-w-xl text-lg leading-8 text-white/54">
+                    Pick an artist from the search results to generate the first clip and start the run.
+                  </p>
+                </div>
               </div>
             ) : null}
 
             {selectedArtist && isLoadingQuestion ? (
               <div className={emptyStateClassName}>
-                <p className="max-w-xl text-lg leading-8 text-slate-500">Loading question for {selectedArtist.name}...</p>
+                <div>
+                  <div className="mx-auto flex items-end justify-center gap-2">
+                    {Array.from({ length: 6 }).map((_, index) => (
+                      <span
+                        className="play-mode-eq-bar block w-2 rounded-full bg-[#8d78ff]"
+                        key={index}
+                        style={{
+                          animationDelay: `${index * 120}ms`,
+                          height: `${18 + (index % 3) * 12}px`
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-5 max-w-xl text-lg leading-8 text-white/54">
+                    Loading the next clip for {selectedArtistName}...
+                  </p>
+                </div>
               </div>
             ) : null}
 
             {question ? (
               <div className="grid gap-4">
-                <div className="rounded-[1.75rem] bg-[linear-gradient(135deg,rgba(0,109,119,0.12),rgba(244,162,97,0.18))] p-5">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.26em] text-teal-700">Preview Clip</p>
-                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Listen and guess the song.</h3>
+                <div className="play-mode-sheen relative overflow-hidden rounded-[1.9rem] border border-white/10 bg-[linear-gradient(135deg,rgba(125,92,255,0.18),rgba(11,15,28,0.96),rgba(45,212,168,0.12))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+                  <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-52 overflow-hidden lg:block">
+                    {selectedArtistImageUrl ? (
+                      <>
+                        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,12,22,0.96)_0%,rgba(10,12,22,0.42)_42%,rgba(10,12,22,0.88)_100%)]" />
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          className="h-full w-full object-cover opacity-30 mix-blend-screen"
+                          src={selectedArtistImageUrl}
+                        />
+                      </>
+                    ) : (
+                      <div className="grid h-full place-items-center">
+                        <Disc3 className="text-white/16" size={120} />
+                      </div>
+                    )}
                   </div>
-                  <audio className="mt-5 w-full" controls key={question.questionId} preload="none" src={question.previewUrl}>
-                    Your browser does not support audio playback.
-                  </audio>
+
+                  <div className="relative max-w-2xl">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className={sectionEyebrowClassName}>Preview Clip</p>
+                        <h3 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-white">
+                          Listen and name the song.
+                        </h3>
+                        <p className="mt-2 text-sm leading-7 text-white/60">
+                          Preview-only round. No timer pressure, just the clip and the call.
+                        </p>
+                      </div>
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/8 text-[#2dd4a8]">
+                        <AudioLines size={20} />
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex items-end gap-1.5">
+                      {Array.from({ length: 7 }).map((_, index) => (
+                        <span
+                          className="play-mode-eq-bar block w-2 rounded-full bg-white/80"
+                          key={index}
+                          style={{
+                            animationDelay: `${index * 120}ms`,
+                            height: `${16 + ((index + 1) % 4) * 10}px`
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    <audio className="mt-6 w-full accent-[#7d5cff]" controls key={question.questionId} preload="none" src={question.previewUrl}>
+                      Your browser does not support audio playback.
+                    </audio>
+                  </div>
                 </div>
 
                 <div className="grid gap-3 md:grid-cols-2">
-                  {question.options.map((option) => (
+                  {question.options.map((option, index) => (
                     <button
                       className={getOptionClassName(option)}
                       disabled={Boolean(answer) || isSubmittingAnswer || isGameOver}
                       key={option.trackId}
-                      onClick={() => submitAnswer(option.trackId)}
+                      onClick={() => setSelectedTrackId(option.trackId)}
                       type="button"
                     >
-                      <span className="block text-lg font-medium">{option.title}</span>
-                      <span className="mt-1 block text-sm opacity-75">{answer ? "Answered" : "Select answer"}</span>
+                      <div className="flex items-center gap-4">
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[1.2rem] border border-white/10 bg-[#0d1325]">
+                          {option.artworkUrl ? (
+                            <img alt="" aria-hidden="true" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" src={option.artworkUrl} />
+                          ) : (
+                            <div className="grid h-full w-full place-items-center">
+                              <Disc3 className="text-white/34" size={24} />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[0.68rem] font-bold uppercase tracking-[0.28em] text-white/40">
+                            Option {index + 1}
+                          </span>
+                          <span className="mt-1 block text-lg font-semibold text-white">{option.title}</span>
+                          <span className="mt-1 block text-sm text-white/54">{getOptionMetaCopy(option)}</span>
+                        </div>
+
+                        <span className="rounded-full border border-white/10 bg-white/6 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/62">
+                          {getOptionStatusCopy(option)}
+                        </span>
+                      </div>
                     </button>
                   ))}
                 </div>
 
                 {answer ? (
                   <div
-                    className={`flex items-start gap-2 rounded-[1.5rem] px-4 py-4 ${
-                      answer.correct ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900"
+                    className={`rounded-[1.5rem] border px-4 py-4 ${
+                      answer.correct
+                        ? "border-emerald-400/20 bg-emerald-500/12 text-emerald-50"
+                        : "border-amber-400/20 bg-amber-500/12 text-amber-50"
                     }`}
                   >
-                    <strong className="font-semibold">{answer.correct ? "Correct." : "Not this time."}</strong>
+                    <strong className="font-semibold">{answer.correct ? "Correct." : "Not this time."}</strong>{" "}
                     <span>
                       {answer.correct
                         ? `You earned ${answer.points} point.`
@@ -471,38 +755,53 @@ export function MelodexClient({ mode }: MelodexClientProps) {
                 ) : null}
 
                 {isGameOver ? (
-                  <div className="grid justify-items-center gap-4 px-2 pt-3 text-center">
+                  <div className="grid justify-items-center gap-6 rounded-[1.8rem] border border-white/10 bg-black/10 px-6 py-7 text-center">
                     <div
                       aria-label={`Artist knowledge score: ${artistKnowledgePercentage}%`}
-                      className="grid h-[170px] w-[170px] place-items-center rounded-full shadow-inner shadow-white/40 sm:h-[190px] sm:w-[190px]"
+                      className="play-mode-score-pulse grid h-45 w-45 place-items-center rounded-full"
                       role="img"
-                      style={
-                        {
-                          background: `radial-gradient(circle, rgba(255,255,255,0.94) 57%, transparent 58%), conic-gradient(#006d77 ${artistKnowledgePercentage}%, rgba(23,48,66,0.12) 0)`
-                        } as CSSProperties
-                      }
+                      style={knowledgeRingStyle}
                     >
-                      <div className="grid h-28 w-28 place-items-center rounded-full border border-slate-200 bg-white/90 sm:h-32 sm:w-32">
-                        <span className="text-3xl font-semibold text-teal-900 sm:text-4xl">{artistKnowledgePercentage}%</span>
+                      <div className="grid h-32 w-32 place-items-center rounded-full border border-white/10 bg-[#090d19]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+                        <div className="text-center">
+                          <strong className="block text-4xl font-semibold tracking-[-0.06em] text-white">
+                            {artistKnowledgePercentage}%
+                          </strong>
+                          <span className="mt-1 block text-xs font-bold uppercase tracking-[0.22em] text-white/45">
+                            Accuracy
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <p className="max-w-3xl text-base leading-8 text-slate-700">
-                      You guessed {score} out of {roundsPlayed} songs correctly, so your artist knowledge score is{" "}
-                      {artistKnowledgePercentage}%. Reset to start another session.
+                    <p className="max-w-3xl text-base leading-8 text-white/68">
+                      You guessed {score} out of {roundsPlayed} songs correctly, which puts your artist knowledge score at{" "}
+                      {artistKnowledgePercentage}%. Reset to spin up a new session.
                     </p>
                   </div>
                 ) : null}
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-white/48">
+                    {selectedArtist ? `Catalog progress: ${catalogProgress}` : "Search for an artist to start."}
+                  </p>
                   <button
-                    className="rounded-2xl bg-amber-100 px-5 py-3 text-base font-semibold text-amber-900 transition hover:-translate-y-0.5 hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-70"
-                    disabled={isLoadingQuestion || isSubmittingAnswer || isGameOver}
+                    className={nextQuestionButtonClassName}
+                    disabled={isLoadingQuestion || isSubmittingAnswer || isGameOver || (!answer && !isReadyToConfirmAnswer)}
                     onClick={() => {
                       if (selectedArtist) {
+                        if (!answer) {
+                          if (selectedTrackId) {
+                            void submitAnswer(selectedTrackId);
+                          }
+
+                          return;
+                        }
+
                         if (sessionTrackCount !== null && seenQuestionTokens.length >= sessionTrackCount) {
                           setQuestion(null);
                           setAnswer(null);
+                          setSelectedTrackId(null);
                           setIsCatalogComplete(true);
                           return;
                         }
@@ -512,18 +811,20 @@ export function MelodexClient({ mode }: MelodexClientProps) {
                     }}
                     type="button"
                   >
+                    {answer ? <Sparkles size={16} /> : <AudioLines size={16} />}
                     {hasReachedTargetScore
                       ? "Target reached"
                       : isCatalogExhausted
                         ? "Catalog exhausted"
                         : answer
-                          ? "Next question"
-                          : "Skip question"}
+                          ? "Next Question"
+                          : "Confirm"}
                   </button>
                 </div>
               </div>
             ) : null}
-          </section>
+            </section>
+          </div>
         </section>
       </div>
     </main>
