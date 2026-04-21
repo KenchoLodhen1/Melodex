@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
+import { gameModeSchema, type GameMode } from "@/lib/game/modes";
 import type { MusicProviderName } from "@/lib/providers/types";
 import { createAppError } from "@/lib/utils/errors";
 
@@ -10,6 +11,7 @@ const DEFAULT_TOKEN_TTL_SECONDS = 15 * 60;
 const answerTokenPayloadSchema = z.object({
   questionId: z.string().uuid(),
   artistId: z.string().min(1),
+  mode: gameModeSchema,
   provider: z.enum(["deezer", "apple", "spotify"]),
   correctTrackId: z.string().min(1),
   expiresAt: z.number().int().positive()
@@ -20,6 +22,7 @@ export type AnswerTokenPayload = z.infer<typeof answerTokenPayloadSchema>;
 type CreateAnswerTokenInput = {
   questionId: string;
   artistId: string;
+  mode: GameMode;
   provider: MusicProviderName;
   correctTrackId: string;
 };

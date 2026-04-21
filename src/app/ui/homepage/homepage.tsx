@@ -1,3 +1,4 @@
+import { GameMode } from "@/app/ui/homepage/gameMode/gameMode";
 import { HeroBanner } from "@/app/ui/homepage/heroBanner/heroBanner";
 import { HomepageBackground } from "@/app/ui/homepage/homepageBackground";
 
@@ -7,6 +8,7 @@ export function Homepage() {
       <HomepageBackground />
       <div className="relative z-10">
         <HeroBanner />
+        <GameMode />
       </div>
     </main>
   );

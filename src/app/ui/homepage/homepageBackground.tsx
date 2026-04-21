@@ -66,11 +66,19 @@ function HomepageModel() {
     world.scale.setScalar(0.82);
     scene.add(world);
 
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const introDelay = prefersReducedMotion ? 0 : 0.18;
+    const introDuration = prefersReducedMotion ? 0.01 : 1.08;
+    const auxiliaryIntroStart = prefersReducedMotion ? 0 : 0.34;
+    const auxiliaryIntroDuration = prefersReducedMotion ? 0.01 : 0.58;
+
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     camera.position.set(1.58, 1.12, 6.05);
     camera.lookAt(0.42, -0.1, 0);
 
     const clock = new THREE.Clock();
+    const introElements: Array<{ baseScale: THREE.Vector3; delay: number; object: THREE.Object3D }> = [];
+    const introOpacityMaterials: Array<{ baseOpacity: number; delay: number; material: THREE.Material & { opacity: number } }> = [];
     const floatingNotes: Array<FloatingObject<THREE.Group>> = [];
     const floatingCards: Array<FloatingObject<THREE.Mesh>> = [];
     const orbitRings: OrbitRing[] = [];
@@ -89,7 +97,41 @@ function HomepageModel() {
       return material;
     };
 
+    const registerIntroObject = <T extends THREE.Object3D>(object: T, delay: number) => {
+      introElements.push({
+        baseScale: object.scale.clone(),
+        delay,
+        object
+      });
+
+      if (!prefersReducedMotion) {
+        object.visible = false;
+      }
+
+      return object;
+    };
+
+    const registerOpacityMaterial = <T extends THREE.Material & { opacity: number }>(material: T, delay: number) => {
+      introOpacityMaterials.push({
+        baseOpacity: material.opacity,
+        delay,
+        material
+      });
+
+      if (!prefersReducedMotion) {
+        material.opacity = 0;
+      }
+
+      return material;
+    };
+
     const cloneMaterial = <T extends THREE.Material>(material: T) => registerMaterial(material.clone() as T);
+    const easeOutCubic = (value: number) => 1 - Math.pow(1 - value, 3);
+    const cameraIntroPosition = new THREE.Vector3(2.16, 1.42, 7.16);
+    const cameraTargetPosition = new THREE.Vector3(1.58, 1.12, 6.05);
+    const introLookAtStart = new THREE.Vector3(0.66, 0.02, -0.24);
+    const introLookAtEnd = new THREE.Vector3(0.42, -0.1, 0);
+    const cameraLookAtTarget = new THREE.Vector3();
 
     const resize = () => {
       const width = parent.clientWidth;
@@ -102,28 +144,35 @@ function HomepageModel() {
 
     resize();
 
-    scene.add(new THREE.AmbientLight(0x7766aa, 0.34));
+    const ambientBaseIntensity = 0.34;
+    const ambientLight = new THREE.AmbientLight(0x7766aa, prefersReducedMotion ? ambientBaseIntensity : 0);
+    scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffeedd, 0.85);
+    const keyLightBaseIntensity = 0.85;
+    const keyLight = new THREE.DirectionalLight(0xffeedd, prefersReducedMotion ? keyLightBaseIntensity : 0);
     keyLight.position.set(-3, 4, 2);
     keyLight.castShadow = true;
     keyLight.shadow.bias = -0.0002;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x44ddbb, 0.52);
+    const rimLightBaseIntensity = 0.52;
+    const rimLight = new THREE.DirectionalLight(0x44ddbb, prefersReducedMotion ? rimLightBaseIntensity : 0);
     rimLight.position.set(3, 3, -2);
     scene.add(rimLight);
 
-    const accentLight = new THREE.PointLight(0x7c5bf5, 1.25, 15);
+    const accentLightBaseIntensity = 1.25;
+    const accentLight = new THREE.PointLight(0x7c5bf5, prefersReducedMotion ? accentLightBaseIntensity : 0, 15);
     accentLight.position.set(-1, 2, 3);
     scene.add(accentLight);
 
-    const tealGlow = new THREE.PointLight(0x2dd4a8, 0.8, 12);
+    const tealGlowBaseIntensity = 0.8;
+    const tealGlow = new THREE.PointLight(0x2dd4a8, prefersReducedMotion ? tealGlowBaseIntensity : 0, 12);
     tealGlow.position.set(2, -1, 2);
     scene.add(tealGlow);
 
-    const fillLight = new THREE.PointLight(0xd9ceff, 0.4, 18);
+    const fillLightBaseIntensity = 0.4;
+    const fillLight = new THREE.PointLight(0xd9ceff, prefersReducedMotion ? fillLightBaseIntensity : 0, 18);
     fillLight.position.set(0, 1.5, 4);
     scene.add(fillLight);
 
@@ -195,18 +244,22 @@ function HomepageModel() {
       })
     );
 
-    const glowMat = registerMaterial(
-      new THREE.MeshBasicMaterial({
+    const glowMat = registerOpacityMaterial(
+      registerMaterial(
+        new THREE.MeshBasicMaterial({
         color: 0x7c5bf5,
         depthWrite: false,
         opacity: 0.12,
         transparent: true
-      })
+        })
+      ),
+      0.14
     );
 
     const vinylGroup = new THREE.Group();
     const vinylBaseRotationX = -0.15;
     const vinylBaseRotationZ = 0.08;
+    const vinylScrollTiltRange = 0.24;
     const recordGroup = new THREE.Group();
     vinylGroup.add(recordGroup);
 
@@ -295,8 +348,7 @@ function HomepageModel() {
     topGlow.position.y = 0.038;
     recordGroup.add(topGlow);
 
-    const baseGlow = new THREE.Mesh(
-      registerGeometry(new THREE.CircleGeometry(2.26, 42)),
+    const baseGlowMaterial = registerOpacityMaterial(
       registerMaterial(
         new THREE.MeshBasicMaterial({
           color: 0x8f79ff,
@@ -304,8 +356,10 @@ function HomepageModel() {
           opacity: 0.09,
           transparent: true
         })
-      )
+      ),
+      0.2
     );
+    const baseGlow = new THREE.Mesh(registerGeometry(new THREE.CircleGeometry(2.26, 42)), baseGlowMaterial);
     baseGlow.rotation.x = -Math.PI / 2;
     baseGlow.position.y = -0.19;
     vinylGroup.add(baseGlow);
@@ -340,6 +394,7 @@ function HomepageModel() {
       ring.rotation.set(ringConfig.rotation[0], ringConfig.rotation[1], ringConfig.rotation[2]);
       ring.position.copy(vinylGroup.position);
       world.add(ring);
+      registerIntroObject(ring, auxiliaryIntroStart + 0.08 + index * 0.06);
       orbitRings.push({
         baseRotationX: ringConfig.rotation[0],
         baseRotationY: ringConfig.rotation[1],
@@ -378,6 +433,7 @@ function HomepageModel() {
       note.position.set(x, y, z);
       note.rotation.z = baseRotationZ;
       world.add(note);
+      registerIntroObject(note, auxiliaryIntroStart + 0.22 + floatingNotes.length * 0.04);
 
       floatingNotes.push({
         baseRotationZ,
@@ -422,6 +478,7 @@ function HomepageModel() {
       cluster.position.set(x, y, z);
       cluster.rotation.z = tilt;
       world.add(cluster);
+      registerIntroObject(cluster, auxiliaryIntroStart + 0.28 + equalizerBars.length * 0.004);
     };
 
     createEqualizerCluster(-1.82, -0.34, -0.5, [0.72, 0.48, 0.62, 0.36], -0.14);
@@ -500,6 +557,7 @@ function HomepageModel() {
       card.add(border);
 
       world.add(card);
+      registerIntroObject(card, auxiliaryIntroStart + 0.34 + floatingCards.length * 0.06);
       floatingCards.push({
         baseRotationZ: card.rotation.z,
         baseY: y,
@@ -533,6 +591,7 @@ function HomepageModel() {
 
       ribbon.position.copy(vinylGroup.position);
       world.add(ribbon);
+      registerIntroObject(ribbon, auxiliaryIntroStart + 0.44 + ribbons.length * 0.08);
       ribbons.push({
         baseRotationY: ribbon.rotation.y,
         baseY: ribbon.position.y,
@@ -584,34 +643,81 @@ function HomepageModel() {
 
     const particles = new THREE.Points(
       particleGeometry,
-      registerMaterial(
-        new THREE.PointsMaterial({
+      registerOpacityMaterial(
+        registerMaterial(
+          new THREE.PointsMaterial({
           blending: THREE.AdditiveBlending,
           color: 0x8f79ff,
           depthWrite: false,
           opacity: 0.32,
           size: 0.03,
           transparent: true
-        })
+          })
+        ),
+        0.52
       )
     );
     world.add(particles);
+    registerIntroObject(particles, auxiliaryIntroStart + 0.54);
 
     let mouseX = 0;
     let mouseY = 0;
     let animationFrame = 0;
+    let currentScrollTiltOffset = 0;
+    let targetScrollTiltOffset = 0;
 
     const handleMouseMove = (event: MouseEvent) => {
       mouseX = (event.clientX / window.innerWidth - 0.5) * 2;
       mouseY = (event.clientY / window.innerHeight - 0.5) * 2;
     };
 
+    const updateScrollTilt = () => {
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      const scrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+
+      targetScrollTiltOffset = scrollProgress * vinylScrollTiltRange;
+    };
+
     const animate = () => {
       animationFrame = window.requestAnimationFrame(animate);
       const time = clock.getElapsedTime();
+      const introProgress = THREE.MathUtils.clamp((time - introDelay) / introDuration, 0, 1);
+      const introEase = prefersReducedMotion ? 1 : easeOutCubic(introProgress);
+      const lightIntroEase = prefersReducedMotion
+        ? 1
+        : easeOutCubic(THREE.MathUtils.clamp((time - introDelay - 0.04) / 0.9, 0, 1));
+
+      ambientLight.intensity = ambientBaseIntensity * lightIntroEase;
+      keyLight.intensity = keyLightBaseIntensity * lightIntroEase;
+      rimLight.intensity = rimLightBaseIntensity * lightIntroEase;
+      accentLight.intensity = accentLightBaseIntensity * lightIntroEase;
+      tealGlow.intensity = tealGlowBaseIntensity * lightIntroEase;
+      fillLight.intensity = fillLightBaseIntensity * lightIntroEase;
+
+      introOpacityMaterials.forEach(({ baseOpacity, delay, material }) => {
+        const opacityProgress = prefersReducedMotion
+          ? 1
+          : easeOutCubic(THREE.MathUtils.clamp((time - introDelay - delay) / 0.72, 0, 1));
+
+        material.opacity = baseOpacity * opacityProgress;
+      });
+
+      introElements.forEach(({ baseScale, delay, object }) => {
+        const localProgress = prefersReducedMotion
+          ? 1
+          : THREE.MathUtils.clamp((time - introDelay - delay) / auxiliaryIntroDuration, 0, 1);
+        const easedProgress = prefersReducedMotion ? 1 : easeOutCubic(localProgress);
+        const scaleFactor = 0.34 + easedProgress * 0.66;
+
+        object.visible = localProgress > 0.001;
+        object.scale.copy(baseScale).multiplyScalar(scaleFactor);
+      });
+
+      // Layer scroll tilt on top of the continuous auto-rotation so the record still animates on its own.
+      currentScrollTiltOffset = THREE.MathUtils.lerp(currentScrollTiltOffset, targetScrollTiltOffset, 1.5);
 
       recordGroup.rotation.y = time * 0.42;
-      vinylGroup.rotation.x = vinylBaseRotationX + time * 0.22;
+      vinylGroup.rotation.x = vinylBaseRotationX + time * 0.22 + currentScrollTiltOffset;
       vinylGroup.rotation.y = time * 0.14;
       vinylGroup.rotation.z = vinylBaseRotationZ;
 
@@ -645,21 +751,26 @@ function HomepageModel() {
       particles.rotation.y = time * 0.02;
       particles.rotation.x = Math.sin(time * 0.1) * 0.02;
 
-      camera.position.x = 1.58 + mouseX * 0.12;
-      camera.position.y = 1.12 - mouseY * 0.08;
-      camera.lookAt(0.42, -0.1, 0);
+      camera.position.x = THREE.MathUtils.lerp(cameraIntroPosition.x, cameraTargetPosition.x, introEase) + mouseX * 0.12 * introEase;
+      camera.position.y = THREE.MathUtils.lerp(cameraIntroPosition.y, cameraTargetPosition.y, introEase) - mouseY * 0.08 * introEase;
+      camera.position.z = THREE.MathUtils.lerp(cameraIntroPosition.z, cameraTargetPosition.z, introEase);
+      cameraLookAtTarget.lerpVectors(introLookAtStart, introLookAtEnd, introEase);
+      camera.lookAt(cameraLookAtTarget);
 
       renderer.render(scene, camera);
     };
 
     window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("scroll", updateScrollTilt, { passive: true });
     window.addEventListener("resize", resize);
 
+    updateScrollTilt();
     animate();
 
     return () => {
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("scroll", updateScrollTilt);
       window.removeEventListener("resize", resize);
 
       geometries.forEach((geometry) => geometry.dispose());
@@ -670,7 +781,7 @@ function HomepageModel() {
   }, []);
 
   return (
-    <div className="relative mx-auto aspect-[1.18/1] w-full max-w-[56rem] overflow-visible">
+    <div className="homepage-model-entrance relative mx-auto aspect-[1.18/1] w-full max-w-[56rem] overflow-visible">
       <div className="absolute inset-x-[24%] bottom-[15%] h-[9.5rem] rounded-full bg-[radial-gradient(circle,rgba(124,91,245,0.42)_0%,rgba(124,91,245,0.12)_34%,rgba(124,91,245,0)_74%)] blur-3xl" />
       <canvas
         aria-hidden="true"

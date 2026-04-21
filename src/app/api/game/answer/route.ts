@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (payload.mode !== body.mode) {
+      throw createAppError("Answer token does not match the submitted game mode.", {
+        statusCode: 400,
+        code: "INVALID_ANSWER_TOKEN"
+      });
+    }
+
     const correct = payload.correctTrackId === body.selectedTrackId;
 
     return NextResponse.json<

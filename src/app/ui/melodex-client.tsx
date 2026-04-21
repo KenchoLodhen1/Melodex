@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useMemo, useState, type CSSProperties } from "react";
 
+import { getGameModeConfig, type GameMode } from "@/lib/game/modes";
 import type { MusicProviderName, NormalizedArtist } from "@/lib/providers/types";
 import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 
@@ -22,6 +23,7 @@ type QuestionOption = {
 type QuestionPayload = {
   questionId: string;
   artistId: string;
+  mode: GameMode;
   provider: MusicProviderName;
   previewUrl: string;
   options: QuestionOption[];
@@ -73,7 +75,12 @@ function getInitialSearchQuery() {
   return "Taylor Swift";
 }
 
-export function MelodexClient() {
+type MelodexClientProps = {
+  mode: GameMode;
+};
+
+export function MelodexClient({ mode }: MelodexClientProps) {
+  const activeMode = getGameModeConfig(mode);
   const [query, setQuery] = useState(getInitialSearchQuery);
   const [searchResults, setSearchResults] = useState<NormalizedArtist[]>([]);
   const [selectedArtist, setSelectedArtist] = useState<NormalizedArtist | null>(null);
@@ -165,6 +172,7 @@ export function MelodexClient() {
     try {
       const params = new URLSearchParams({
         artistId: artist.id,
+        mode,
         provider: DEFAULT_PROVIDER
       });
       for (const token of sessionTokens) {
@@ -205,6 +213,7 @@ export function MelodexClient() {
       const response = await requestJson<AnswerPayload>("/api/game/answer", {
         method: "POST",
         body: JSON.stringify({
+          mode,
           questionId: question.questionId,
           selectedTrackId: trackId,
           answerToken: question.answerToken
@@ -272,6 +281,9 @@ export function MelodexClient() {
                 Home
               </Link>
               <p className="text-xs font-bold uppercase tracking-[0.3em] text-teal-700">Melodex</p>
+              <span className="inline-flex items-center rounded-full bg-teal-100 px-4 py-2 text-sm font-semibold text-teal-900">
+                {activeMode.label}
+              </span>
             </div>
 
             <h1 className="max-w-[10ch] text-5xl font-semibold tracking-tight text-slate-900 sm:text-6xl lg:text-[4.6rem] lg:leading-[0.92]">

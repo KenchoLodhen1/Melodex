@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     const query = gameQuestionQuerySchema.parse({
       artistId: request.nextUrl.searchParams.get("artistId"),
+      mode: request.nextUrl.searchParams.get("mode") ?? undefined,
       provider: request.nextUrl.searchParams.get("provider") ?? undefined,
       excludeAnswerTokens: request.nextUrl.searchParams.getAll("excludeAnswerToken")
     });
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
         ignoreExpiration: true
       });
 
-      if (payload.artistId !== query.artistId || payload.provider !== query.provider) {
+      if (payload.artistId !== query.artistId || payload.mode !== query.mode || payload.provider !== query.provider) {
         return [];
       }
 
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
       {
         questionId: question.questionId,
         artistId: query.artistId,
+        mode: query.mode,
         provider: query.provider,
         correctTrackId: question.correctTrack.id
       },
@@ -61,6 +63,7 @@ export async function GET(request: NextRequest) {
       ApiSuccessResponse<{
         questionId: string;
         artistId: string;
+        mode: typeof query.mode;
         provider: typeof query.provider;
         previewUrl: string;
         options: typeof question.options;
@@ -71,6 +74,7 @@ export async function GET(request: NextRequest) {
       data: {
         questionId: question.questionId,
         artistId: query.artistId,
+        mode: query.mode,
         provider: query.provider,
         previewUrl: question.previewUrl,
         options: question.options,
