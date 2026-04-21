@@ -781,11 +781,11 @@ function HomepageModel() {
   }, []);
 
   return (
-    <div className="homepage-model-entrance relative mx-auto aspect-[1.18/1] w-full max-w-[56rem] overflow-visible">
-      <div className="absolute inset-x-[24%] bottom-[15%] h-[9.5rem] rounded-full bg-[radial-gradient(circle,rgba(124,91,245,0.42)_0%,rgba(124,91,245,0.12)_34%,rgba(124,91,245,0)_74%)] blur-3xl" />
+    <div className="homepage-model-entrance relative mx-auto aspect-[1.18/1] w-full max-w-4xl overflow-visible">
+      <div className="absolute inset-x-[24%] bottom-[15%] h-38 rounded-full bg-[radial-gradient(circle,rgba(124,91,245,0.42)_0%,rgba(124,91,245,0.12)_34%,rgba(124,91,245,0)_74%)] blur-3xl" />
       <canvas
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full [filter:drop-shadow(0_36px_86px_rgba(10,10,34,0.78))]"
+        className="absolute inset-0 h-full w-full filter-[drop-shadow(0_36px_86px_rgba(10,10,34,0.78))]"
         ref={canvasRef}
       />
     </div>
@@ -797,7 +797,7 @@ export function HomepageBackground() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <div className="absolute inset-0 bg-[#0a0a12]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_65%_45%,rgba(124,91,245,0.08)_0%,transparent_70%),radial-gradient(ellipse_50%_60%_at_30%_60%,rgba(45,212,168,0.04)_0%,transparent_60%),radial-gradient(ellipse_80%_80%_at_50%_50%,rgba(20,20,40,1)_0%,#0a0a12_100%)]" />
-      <div className="absolute inset-0 opacity-80 bg-[linear-gradient(rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.015)_1px,transparent_1px)] [background-size:80px_80px] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,black,transparent)]" />
+      <div className="absolute inset-0 opacity-80 bg-[linear-gradient(rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-size-[80px_80px] mask-[radial-gradient(ellipse_60%_60%_at_50%_50%,black,transparent)]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_44%_36%_at_50%_50%,rgba(124,91,245,0.08)_0%,rgba(124,91,245,0)_100%)]" />
 
       <div className="relative flex h-full items-center justify-center px-4 sm:px-10 lg:px-16">

@@ -128,7 +128,7 @@ export function GameMode() {
     <section className="relative text-white" id="game-mode" ref={sectionRef}>
       <div className="relative mx-auto flex min-h-[72vh] w-full max-w-368 -translate-y-10 flex-col items-center justify-center px-4 pb-20 pt-4 text-center sm:min-h-[74vh] sm:-translate-y-12 sm:px-10 sm:pt-6 lg:min-h-[76vh] lg:-translate-y-14 lg:px-16 lg:pt-8">
         <h2
-          className="min-h-24 max-w-104 text-3xl font-semibold tracking-[-0.05em] text-white text-balance sm:min-h-28 sm:max-w-176 sm:text-4xl lg:max-w-[48rem]"
+          className="min-h-24 max-w-104 text-3xl font-semibold tracking-[-0.05em] text-white text-balance sm:min-h-28 sm:max-w-176 sm:text-4xl lg:max-w-3xl"
           style={{
             WebkitTextStroke: "1.8px rgba(10, 10, 28, 0.85)",
             paintOrder: "stroke fill",
