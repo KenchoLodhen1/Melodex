@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const gameModeValues = ["standard", "daily", "streak", "arcade", "versus"] as const;
+export const gameModeValues = ["standard", "daily", "streak", "arcade"] as const;
 export const gameModeSchema = z.enum(gameModeValues);
 
 export type GameMode = z.infer<typeof gameModeSchema>;
@@ -51,13 +51,6 @@ const gameModeConfigBySlug: Record<GameMode, GameModeConfig> = {
     homepageDescription: "Faster rounds, quicker decisions, and nonstop music trivia pressure.",
     isLive: false,
     comingSoonCopy: "Arcade mode will push faster pacing and tighter decision windows than the standard ruleset."
-  },
-  versus: {
-    slug: "versus",
-    label: "Versus",
-    homepageDescription: "Go head-to-head and see who can identify the song first.",
-    isLive: false,
-    comingSoonCopy: "Versus mode will introduce a direct competitive flow built for player-against-player matchups."
   }
 };
 

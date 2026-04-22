@@ -241,19 +241,58 @@ html {
 }
 
 @keyframes play-mode-orb-drift {
-  0%,
-  100% {
+  0% {
     transform: translate3d(0, 0, 0) scale(1);
   }
 
-  50% {
-    transform: translate3d(1.2rem, -1.6rem, 0) scale(1.05);
+  28% {
+    transform: translate3d(1.8rem, -1.4rem, 0) scale(1.06);
+  }
+
+  52% {
+    transform: translate3d(3.2rem, 1rem, 0) scale(0.96);
+  }
+
+  76% {
+    transform: translate3d(-1.6rem, 2.1rem, 0) scale(1.08);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .play-mode-orb {
   filter: blur(14px);
   animation: play-mode-orb-drift 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes play-mode-orb-drift-alt {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  22% {
+    transform: translate3d(-2.2rem, 1.5rem, 0) scale(1.08);
+  }
+
+  48% {
+    transform: translate3d(-0.6rem, -2.4rem, 0) scale(0.94);
+  }
+
+  74% {
+    transform: translate3d(2.4rem, -0.8rem, 0) scale(1.04);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.play-mode-orb-alt {
+  filter: blur(18px);
+  animation: play-mode-orb-drift-alt 15s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -359,6 +398,10 @@ html {
   }
 
   .play-mode-orb {
+    animation: none;
+  }
+
+  .play-mode-orb-alt {
     animation: none;
   }
 

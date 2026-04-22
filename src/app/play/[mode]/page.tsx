@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { MelodexClient } from "@/app/ui/melodex-client";
+import { getLivePlayModeComponent } from "@/app/ui/play-mode";
 import { DEFAULT_GAME_MODE, GAME_MODE_LIST, getGameModePath, resolvePlayRoute } from "@/lib/game/modes";
 
 type PlayModePageProps = {
@@ -25,7 +25,9 @@ export default async function PlayModePage({ params }: PlayModePageProps) {
   }
 
   if (resolvedRoute.status === "live") {
-    return <MelodexClient mode={resolvedRoute.config.slug} />;
+    const LivePlayModePage = getLivePlayModeComponent(resolvedRoute.config.slug);
+
+    return <LivePlayModePage />;
   }
 
   const { config: modeConfig } = resolvedRoute;

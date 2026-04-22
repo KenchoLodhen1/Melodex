@@ -11,18 +11,12 @@ import {
 
 describe("game modes", () => {
   it("exposes the canonical mode list in order", () => {
-    expect(GAME_MODE_LIST.map((mode) => mode.slug)).toEqual([
-      "standard",
-      "daily",
-      "streak",
-      "arcade",
-      "versus"
-    ]);
+    expect(GAME_MODE_LIST.map((mode) => mode.slug)).toEqual(["standard", "daily", "streak", "arcade"]);
   });
 
   it("builds canonical play paths", () => {
     expect(getGameModePath(DEFAULT_GAME_MODE)).toBe("/play/standard");
-    expect(getGameModePath("versus")).toBe("/play/versus");
+    expect(getGameModePath("arcade")).toBe("/play/arcade");
   });
 
   it("resolves valid modes and rejects unknown slugs", () => {
@@ -47,6 +41,7 @@ describe("game modes", () => {
       }
     });
 
+    expect(resolvePlayRoute("versus")).toBeNull();
     expect(resolvePlayRoute("hardcore")).toBeNull();
   });
 });

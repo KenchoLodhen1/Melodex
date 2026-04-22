@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleMenu, type CircleMenuItem } from "@/components/ui/circle-menu";
-import { CalendarDays, Disc3, Flame, Radio, Swords } from "lucide-react";
+import { CalendarDays, Disc3, Flame, Radio } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,8 +17,6 @@ function getModeIcon(mode: GameModeSlug) {
       return <Flame size={18} />;
     case "arcade":
       return <Radio size={18} />;
-    case "versus":
-      return <Swords size={18} />;
   }
 }
 

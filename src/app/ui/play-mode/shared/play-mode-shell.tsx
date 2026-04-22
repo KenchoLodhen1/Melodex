@@ -1,0 +1,108 @@
+"use client";
+
+import { ArrowLeft, Disc3 } from "lucide-react";
+import Link from "next/link";
+
+import type { GameMode } from "@/lib/game/modes";
+
+import { PLAY_MODE_PANEL_CLASSNAME } from "./class-names";
+import { ArtistSearchPanel } from "./components/artist-search-panel";
+import { LiveBoardPanel } from "./components/live-board-panel";
+import { SessionScorePanel } from "./components/session-score-panel";
+import type { PlayModeConfig } from "./types";
+import { usePlayModeController } from "./use-play-mode-controller";
+
+type PlayModeShellProps = {
+  mode: GameMode;
+  config: PlayModeConfig;
+};
+
+export function PlayModeShell({ mode, config }: PlayModeShellProps) {
+  const controller = usePlayModeController({ mode, config });
+
+  return (
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#05060d] text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(125,92,255,0.22),transparent_28rem),radial-gradient(circle_at_82%_18%,rgba(45,212,168,0.14),transparent_24rem),linear-gradient(180deg,#06070e_0%,#090b16_42%,#05060d_100%)]" />
+      <div className="play-mode-grid pointer-events-none absolute inset-0 opacity-35" />
+      {config.backgroundBubbles.map((bubble, index) => (
+        <div
+          className={`${bubble.className} pointer-events-none absolute ${bubble.positionClassName}`}
+          key={`play-mode-bubble-${index}`}
+          style={bubble.style}
+        />
+      ))}
+
+      <div className="relative mx-auto grid w-full max-w-416 gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-stretch">
+        <div className="hero-copy-slide-in flex flex-wrap items-center gap-3 xl:col-span-2">
+          <Link
+            className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/6 px-4 py-2 text-sm font-medium text-white/74 backdrop-blur transition hover:bg-white/10"
+            href="/"
+          >
+            <ArrowLeft size={16} />
+            Home
+          </Link>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#8d78ff]/28 bg-[#7d5cff]/14 px-4 py-2 text-sm font-semibold text-[#ece8ff]">
+            <Disc3 size={16} />
+            {controller.activeMode.label}
+          </span>
+        </div>
+
+        <SessionScorePanel
+          artistKnowledgePercentage={controller.artistKnowledgePercentage}
+          catalogProgress={controller.catalogProgress}
+          config={config}
+          roundsPlayed={controller.roundsPlayed}
+          score={controller.score}
+          scorePercentage={controller.scorePercentage}
+          scoreRingStyle={controller.scoreRingStyle}
+          selectedArtist={controller.selectedArtist}
+          songsRemaining={controller.songsRemaining}
+        />
+
+        <section className={`${PLAY_MODE_PANEL_CLASSNAME} play-mode-panel-float order-1 xl:h-full`} style={{ animationDelay: "0.25s" }}>
+          <div className="grid gap-0 xl:h-full xl:grid-cols-[390px_minmax(0,1fr)]">
+            <ArtistSearchPanel
+              compactScreenArtistResults={controller.compactScreenArtistResults}
+              config={config}
+              isGameOver={controller.isGameOver}
+              isSearching={controller.isSearching}
+              onArtistSelect={controller.loadQuestion}
+              onQueryChange={controller.setQuery}
+              onReset={controller.resetSession}
+              onSearchSubmit={controller.searchArtists}
+              query={controller.query}
+              searchResults={controller.searchResults}
+              selectedArtist={controller.selectedArtist}
+            />
+
+            <LiveBoardPanel
+              advanceActionLabel={controller.advanceActionLabel}
+              answer={controller.answer}
+              artistKnowledgePercentage={controller.artistKnowledgePercentage}
+              catalogProgress={controller.catalogProgress}
+              config={config}
+              correctOption={controller.correctOption}
+              errorMessage={controller.errorMessage}
+              hasReachedTargetScore={controller.hasReachedTargetScore}
+              isAdvanceDisabled={controller.isAdvanceDisabled}
+              isGameOver={controller.isGameOver}
+              isLoadingQuestion={controller.isLoadingQuestion}
+              isSubmittingAnswer={controller.isSubmittingAnswer}
+              liveRoundNumber={controller.liveRoundNumber}
+              onAdvance={controller.advanceRound}
+              onSelectTrack={controller.selectTrack}
+              question={controller.question}
+              roundsPlayed={controller.roundsPlayed}
+              score={controller.score}
+              selectedArtist={controller.selectedArtist}
+              selectedArtistImageUrl={controller.selectedArtistImageUrl}
+              selectedArtistName={controller.selectedArtistName}
+              selectedTrackId={controller.selectedTrackId}
+              shouldShowAdvanceSparkles={controller.shouldShowAdvanceSparkles}
+            />
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -35,6 +35,17 @@ type Ribbon = {
   speed: number;
 };
 
+type Bubble = {
+  baseRotationX: number;
+  baseRotationY: number;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  mesh: THREE.Group;
+  offset: number;
+  speed: number;
+};
+
 function HomepageModel() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -84,6 +95,7 @@ function HomepageModel() {
     const orbitRings: OrbitRing[] = [];
     const equalizerBars: EqualizerBar[] = [];
     const ribbons: Ribbon[] = [];
+    const bubbles: Bubble[] = [];
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
 
@@ -629,6 +641,100 @@ function HomepageModel() {
       0.32
     );
 
+    const createBubble = (
+      x: number,
+      y: number,
+      z: number,
+      radius: number,
+      color: number,
+      opacity: number,
+      speed: number
+    ) => {
+      const bubble = new THREE.Group();
+      const shellMaterial = registerMaterial(
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.18,
+          metalness: 0.16,
+          opacity,
+          roughness: 0.08,
+          transparent: true
+        })
+      );
+      const shell = new THREE.Mesh(registerGeometry(new THREE.SphereGeometry(radius, 28, 28)), shellMaterial);
+      bubble.add(shell);
+
+      const innerGlow = new THREE.Mesh(
+        registerGeometry(new THREE.SphereGeometry(radius * 0.62, 24, 24)),
+        registerMaterial(
+          new THREE.MeshBasicMaterial({
+            color,
+            depthWrite: false,
+            opacity: opacity * 0.22,
+            transparent: true
+          })
+        )
+      );
+      bubble.add(innerGlow);
+
+      const highlight = new THREE.Mesh(
+        registerGeometry(new THREE.SphereGeometry(radius * 0.12, 14, 14)),
+        registerMaterial(
+          new THREE.MeshStandardMaterial({
+            color: 0xf5f6ff,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.22,
+            metalness: 0.04,
+            opacity: 0.82,
+            roughness: 0.05,
+            transparent: true
+          })
+        )
+      );
+      highlight.position.set(radius * 0.34, radius * 0.3, radius * 0.22);
+      bubble.add(highlight);
+
+      const rim = new THREE.LineSegments(
+        registerGeometry(new THREE.EdgesGeometry(shell.geometry)),
+        registerMaterial(
+          new THREE.LineBasicMaterial({
+            color,
+            opacity: opacity * 0.55,
+            transparent: true
+          })
+        )
+      );
+      bubble.add(rim);
+
+      const baseRotationX = (Math.random() - 0.5) * 0.45;
+      const baseRotationY = (Math.random() - 0.5) * 0.6;
+
+      bubble.position.set(x, y, z);
+      bubble.rotation.set(baseRotationX, baseRotationY, 0);
+      world.add(bubble);
+      registerIntroObject(bubble, auxiliaryIntroStart + 0.38 + bubbles.length * 0.05);
+      bubbles.push({
+        baseRotationX,
+        baseRotationY,
+        baseX: x,
+        baseY: y,
+        baseZ: z,
+        mesh: bubble,
+        offset: Math.random() * Math.PI * 2,
+        speed
+      });
+    };
+
+    createBubble(-2.72, 1.9, 0.92, 0.19, 0x8f79ff, 0.18, 0.32);
+    createBubble(-2.36, 1.18, -0.18, 0.13, 0x57dfcf, 0.16, 0.38);
+    createBubble(2.8, 1.26, -0.62, 0.21, 0x59b8ff, 0.14, 0.28);
+    createBubble(2.34, -1.22, 0.74, 0.16, 0x8f79ff, 0.17, 0.36);
+    createBubble(-2.1, -1.58, -0.68, 0.23, 0x5ed8cd, 0.13, 0.24);
+    createBubble(0.34, 2.24, -1.4, 0.14, 0xcbd8ff, 0.12, 0.34);
+    createBubble(3.16, -0.22, 1.08, 0.12, 0x8f79ff, 0.16, 0.42);
+    createBubble(-0.48, -2.02, 1.16, 0.18, 0x5ed8cd, 0.12, 0.27);
+
     const particleCount = 90;
     const particleGeometry = registerGeometry(new THREE.BufferGeometry());
     const positions = new Float32Array(particleCount * 3);
@@ -746,6 +852,14 @@ function HomepageModel() {
       ribbons.forEach((ribbon) => {
         ribbon.mesh.rotation.y = ribbon.baseRotationY + Math.sin(time * ribbon.speed + ribbon.offset) * 0.06;
         ribbon.mesh.position.y = ribbon.baseY + Math.sin(time * (ribbon.speed + 0.08) + ribbon.offset) * 0.04;
+      });
+
+      bubbles.forEach((bubble) => {
+        bubble.mesh.position.x = bubble.baseX + Math.cos(time * bubble.speed + bubble.offset) * 0.12;
+        bubble.mesh.position.y = bubble.baseY + Math.sin(time * (bubble.speed + 0.07) + bubble.offset) * 0.16;
+        bubble.mesh.position.z = bubble.baseZ + Math.cos(time * (bubble.speed + 0.12) + bubble.offset) * 0.1;
+        bubble.mesh.rotation.x = bubble.baseRotationX + Math.sin(time * 0.2 + bubble.offset) * 0.08;
+        bubble.mesh.rotation.y = bubble.baseRotationY + Math.cos(time * 0.18 + bubble.offset) * 0.08;
       });
 
       particles.rotation.y = time * 0.02;
