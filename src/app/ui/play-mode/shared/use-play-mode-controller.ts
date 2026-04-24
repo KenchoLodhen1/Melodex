@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
-import { getGameModeConfig, type GameMode, type GameModeConfig } from "@/lib/game/modes";
+import { getGameModeConfig, type GameModeConfig, type PlayableGameMode } from "@/lib/game/modes";
 import type { NormalizedArtist } from "@/lib/providers/types";
 import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 
 import type { AnswerPayload, PlayModeConfig, QuestionOption, QuestionPayload, SearchMeta } from "./types";
 
 type UsePlayModeControllerArgs = {
-  mode: GameMode;
+  mode: PlayableGameMode;
   config: PlayModeConfig;
 };
 
@@ -54,8 +54,10 @@ export type PlayModeController = {
   scoreRingStyle: CSSProperties;
   timerRingStyle: CSSProperties;
   knowledgeRingStyle: CSSProperties;
+  usesRandomQuestionSource: boolean;
   setQuery: (value: string) => void;
   searchArtists: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  startRandomRun: () => Promise<void>;
   loadQuestion: (artist: NormalizedArtist) => Promise<void>;
   selectTrack: (trackId: string) => void;
   resetSession: () => void;
@@ -97,6 +99,7 @@ function formatClockTime(totalSeconds: number): string {
 
 export function usePlayModeController({ mode, config }: UsePlayModeControllerArgs): PlayModeController {
   const activeMode = getGameModeConfig(mode);
+  const usesRandomQuestionSource = config.questionSource === "leaderboard-random";
   const targetScore = config.targetScore ?? 0;
   const timerDurationSeconds = config.timerDurationSeconds ?? null;
   const startingLives = config.startingLives ?? null;
@@ -157,11 +160,13 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   const scorePercentage = hasScoreTarget ? Math.min((score / targetScore) * 100, 100) : 0;
   const selectedArtistName = selectedArtist?.name ?? "this artist";
   const selectedArtistImageUrl = selectedArtist?.imageUrl;
-  const catalogProgress =
-    sessionTrackCount === null
+  const catalogProgress = usesRandomQuestionSource
+    ? `${seenQuestionTokens.length}`
+    : sessionTrackCount === null
       ? "Not loaded"
       : `${Math.min(seenQuestionTokens.length, sessionTrackCount)} / ${sessionTrackCount}`;
-  const songsRemaining = sessionTrackCount === null ? null : Math.max(sessionTrackCount - seenQuestionTokens.length, 0);
+  const songsRemaining =
+    usesRandomQuestionSource || sessionTrackCount === null ? null : Math.max(sessionTrackCount - seenQuestionTokens.length, 0);
   const liveRoundNumber = roundsPlayed + (question || isLoadingQuestion ? 1 : 0);
   const correctTrackId = answer?.correctTrackId ?? null;
   const correctOption = useMemo(
@@ -314,6 +319,73 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     }
   }
 
+  async function loadRandomQuestion(resetRun = false) {
+    if (!resetRun && isGameOver) {
+      return;
+    }
+
+    const sessionTokens = resetRun ? [] : seenQuestionTokens;
+
+    if (resetRun) {
+      setSelectedArtist(null);
+      setSearchResults([]);
+      setScore(0);
+      setRoundsPlayed(0);
+      setSeenQuestionTokens([]);
+      setSessionTrackCount(null);
+      setIsCatalogComplete(false);
+      setTimerEndsAt(null);
+      setTimerNow(Date.now());
+      resetLives();
+    }
+
+    setQuestion(null);
+    setAnswer(null);
+    setSelectedTrackId(null);
+    setErrorMessage(null);
+    setIsLoadingQuestion(true);
+
+    try {
+      const params = new URLSearchParams({
+        mode,
+        provider: config.provider
+      });
+      for (const token of sessionTokens) {
+        params.append("excludeAnswerToken", token);
+      }
+
+      const response = await requestJson<QuestionPayload>(`/api/game/leaderboard-question?${params.toString()}`);
+      const questionArtist =
+        response.data.artist ??
+        ({
+          id: response.data.artistId,
+          name: "Random artist",
+          provider: response.data.provider
+        } satisfies NormalizedArtist);
+
+      setSelectedArtist(questionArtist);
+      setQuestion(response.data);
+      setSessionTrackCount(response.data.totalPlayableTrackCount);
+      setIsCatalogComplete(false);
+      setSelectedTrackId(null);
+      if (timerDurationSeconds !== null && (resetRun || timerEndsAt === null)) {
+        const startedAt = Date.now();
+        setTimerNow(startedAt);
+        setTimerEndsAt(startedAt + timerDurationSeconds * 1000);
+      }
+      setSeenQuestionTokens((current) =>
+        current.includes(response.data.answerToken) ? current : [...sessionTokens, response.data.answerToken]
+      );
+    } catch (error) {
+      setQuestion(null);
+      setAnswer(null);
+      setSelectedTrackId(null);
+      setErrorMessage(error instanceof Error ? error.message : "Could not load a leaderboard question.");
+    } finally {
+      setIsLoadingQuestion(false);
+    }
+  }
+
   async function submitAnswer(trackId: string) {
     if (!question || answer || isSubmittingAnswer || isGameOver) {
       return;
@@ -350,7 +422,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
         setLifeLossAnimationKey((currentKey) => currentKey + 1);
       }
 
-      if (sessionTrackCount !== null && seenQuestionTokens.length >= sessionTrackCount) {
+      if (!usesRandomQuestionSource && sessionTrackCount !== null && seenQuestionTokens.length >= sessionTrackCount) {
         setIsCatalogComplete(true);
       }
     } catch (error) {
@@ -377,6 +449,10 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     resetLives();
   }
 
+  async function startRandomRun() {
+    await loadRandomQuestion(true);
+  }
+
   function updateQuery(value: string) {
     setQuery(value);
   }
@@ -386,7 +462,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   }
 
   function advanceRound() {
-    if (!selectedArtist) {
+    if (!usesRandomQuestionSource && !selectedArtist) {
       return;
     }
 
@@ -402,11 +478,20 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       return;
     }
 
+    if (usesRandomQuestionSource) {
+      void loadRandomQuestion();
+      return;
+    }
+
     if (sessionTrackCount !== null && seenQuestionTokens.length >= sessionTrackCount) {
       setQuestion(null);
       setAnswer(null);
       setSelectedTrackId(null);
       setIsCatalogComplete(true);
+      return;
+    }
+
+    if (!selectedArtist) {
       return;
     }
 
@@ -456,8 +541,10 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     scoreRingStyle,
     timerRingStyle,
     knowledgeRingStyle,
+    usesRandomQuestionSource,
     setQuery: updateQuery,
     searchArtists,
+    startRandomRun,
     loadQuestion,
     selectTrack,
     resetSession,

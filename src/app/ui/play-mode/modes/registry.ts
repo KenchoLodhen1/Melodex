@@ -3,8 +3,8 @@ import type { ComponentType } from "react";
 import type { GameMode } from "@/lib/game/modes";
 
 import { HealthModePage } from "./health";
+import { LeaderboardModePage } from "./leaderboard";
 import { StandardModePage } from "./standard";
-import { StreakModePage } from "./streak";
 import { TimerModePage } from "./timer";
 
 type LivePlayModeComponent = ComponentType;
@@ -12,7 +12,7 @@ type LivePlayModeComponent = ComponentType;
 const livePlayModeBySlug: Record<GameMode, LivePlayModeComponent> = {
   standard: StandardModePage,
   health: HealthModePage,
-  streak: StreakModePage,
+  leaderboard: LeaderboardModePage,
   timer: TimerModePage
 };
 

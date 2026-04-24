@@ -1,11 +1,12 @@
 "use client";
 
 import { CircleMenu, type CircleMenuItem } from "@/components/ui/circle-menu";
-import { Clock, Disc3, Flame, Heart } from "lucide-react";
+import { Clock, Disc3, Heart, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { GAME_MODE_LIST, getGameModePath, type GameMode as GameModeSlug } from "@/lib/game/modes";
+import { createClient } from "@/utils/supabase/client";
 
 function getModeIcon(mode: GameModeSlug) {
   switch (mode) {
@@ -13,11 +14,15 @@ function getModeIcon(mode: GameModeSlug) {
       return <Disc3 size={18} />;
     case "health":
       return <Heart size={18} />;
-    case "streak":
-      return <Flame size={18} />;
+    case "leaderboard":
+      return <Trophy size={18} />;
     case "timer":
       return <Clock size={18} />;
   }
+}
+
+function getLoginPath(nextPath: string) {
+  return `/login?next=${encodeURIComponent(nextPath)}`;
 }
 
 export function GameMode() {
@@ -34,11 +39,33 @@ export function GameMode() {
       ? "game-mode-heading-intro"
       : "inline-block origin-center scale-[0.94] opacity-0";
 
+  async function navigateToMode(mode: (typeof GAME_MODE_LIST)[number]) {
+    const modePath = getGameModePath(mode.slug);
+
+    if (!mode.requiresAuth) {
+      router.push(modePath);
+      return;
+    }
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { user }
+      } = await supabase.auth.getUser();
+
+      router.push(user ? modePath : getLoginPath(modePath));
+    } catch {
+      router.push(getLoginPath(modePath));
+    }
+  }
+
   const items: CircleMenuItem[] = GAME_MODE_LIST.map((mode) => ({
     description: mode.homepageDescription,
     label: mode.label,
     icon: getModeIcon(mode.slug),
-    onClick: () => router.push(getGameModePath(mode.slug))
+    onClick: () => {
+      void navigateToMode(mode);
+    }
   }));
 
   useEffect(() => {
