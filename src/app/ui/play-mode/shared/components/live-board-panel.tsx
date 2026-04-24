@@ -1,4 +1,5 @@
 import { AudioLines, Disc3, Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import type { NormalizedArtist } from "@/lib/providers/types";
 
@@ -73,9 +74,35 @@ export function LiveBoardPanel({
   onSelectTrack,
   onAdvance
 }: LiveBoardPanelProps) {
+  const previewClipRef = useRef<HTMLDivElement | null>(null);
+  const previousQuestionIdRef = useRef<string | null>(null);
   const isTimerGameOver = isTimerExpired && !isCatalogExhausted;
   const isHealthGameOver = isOutOfLives;
-  const usesCorrectAnswerTarget = startingLives !== null || timerDurationSeconds !== null;
+  const hasScoreTarget = targetScore > 0;
+
+  useEffect(() => {
+    if (!question) {
+      return;
+    }
+
+    const previousQuestionId = previousQuestionIdRef.current;
+    previousQuestionIdRef.current = question.questionId;
+
+    if (!previousQuestionId || previousQuestionId === question.questionId) {
+      return;
+    }
+
+    if (!window.matchMedia("(max-width: 767px)").matches) {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      previewClipRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start"
+      });
+    });
+  }, [question]);
 
   function getOptionClassName(option: QuestionOption) {
     const baseClassName =
@@ -183,10 +210,10 @@ export function LiveBoardPanel({
           <span>
             {isTimerGameOver
               ? `You got ${score} correct in ${roundsPlayed} rounds before the clock ran out.`
-              : isHealthGameOver
-                ? `You lost all ${startingLives ?? 3} hearts after ${roundsPlayed} rounds.`
+                : isHealthGameOver
+                  ? `You lost all ${startingLives ?? 3} hearts after ${roundsPlayed} rounds.`
                 : hasReachedTargetScore
-                  ? usesCorrectAnswerTarget
+                  ? hasScoreTarget
                     ? `You reached ${targetScore} correct answers in ${roundsPlayed} rounds.`
                     : `You reached ${targetScore} points in ${roundsPlayed} rounds.`
                   : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
@@ -225,7 +252,10 @@ export function LiveBoardPanel({
 
       {question ? (
         <div className="grid gap-4">
-          <div className="play-mode-sheen relative overflow-hidden rounded-[1.9rem] border border-white/10 bg-[linear-gradient(135deg,rgba(125,92,255,0.18),rgba(11,15,28,0.96),rgba(45,212,168,0.12))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div
+            className="play-mode-sheen relative scroll-mt-4 overflow-hidden rounded-[1.9rem] border border-white/10 bg-[linear-gradient(135deg,rgba(125,92,255,0.18),rgba(11,15,28,0.96),rgba(45,212,168,0.12))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+            ref={previewClipRef}
+          >
             <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-52 overflow-hidden lg:block">
               {selectedArtistImageUrl ? (
                 <>
@@ -325,9 +355,9 @@ export function LiveBoardPanel({
               <strong className="font-semibold">{answer.correct ? "Correct." : "Not this time."}</strong>{" "}
               <span>
                 {answer.correct
-                  ? usesCorrectAnswerTarget
+                  ? hasScoreTarget
                     ? `Correct answers: ${score}/${targetScore}.`
-                    : `You earned ${answer.points} point${answer.points === 1 ? "" : "s"}.`
+                    : `Correct answers: ${score}.`
                   : `Correct answer: ${correctOption?.title ?? answer.correctTrackId}.`}
               </span>
             </div>

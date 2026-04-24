@@ -33,6 +33,8 @@ export function SessionTimerPanel({
   timerRemainingPercentage,
   timerRingStyle
 }: SessionTimerPanelProps) {
+  const hasScoreTarget = targetScore > 0;
+
   return (
     <section className={`${PLAY_MODE_PANEL_CLASSNAME} order-2 w-full xl:h-full xl:max-w-88`}>
       <div className="w-full">
@@ -69,7 +71,7 @@ export function SessionTimerPanel({
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/4 px-4 py-3">
                 <span className="text-sm text-white/58">Correct answers</span>
                 <strong className="text-base font-semibold text-white">
-                  {score}/{targetScore}
+                  {hasScoreTarget ? `${score}/${targetScore}` : score}
                 </strong>
               </div>
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/4 px-4 py-3">

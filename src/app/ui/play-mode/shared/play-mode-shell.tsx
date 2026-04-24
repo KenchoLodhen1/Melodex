@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowLeft, Clock, Disc3, Flame, Heart } from "lucide-react";
+import { ArrowLeft, Clock, Disc3, Heart } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import type { GameMode } from "@/lib/game/modes";
+import type { PlayableGameMode } from "@/lib/game/modes";
 
 import { PLAY_MODE_PANEL_CLASSNAME } from "./class-names";
 import { ArtistSearchPanel } from "./components/artist-search-panel";
+import { LeaderboardRandomPanel } from "./components/leaderboard-random-panel";
 import { SessionHealthPanel } from "./components/session-health-panel";
 import { LiveBoardPanel } from "./components/live-board-panel";
 import { SessionScorePanel } from "./components/session-score-panel";
@@ -15,24 +17,23 @@ import type { PlayModeConfig } from "./types";
 import { usePlayModeController } from "./use-play-mode-controller";
 
 type PlayModeShellProps = {
-  mode: GameMode;
+  mode: PlayableGameMode;
   config: PlayModeConfig;
+  modeNavigation?: ReactNode;
 };
 
-function getModeIcon(mode: GameMode) {
+function getModeIcon(mode: PlayableGameMode) {
   switch (mode) {
     case "standard":
       return <Disc3 size={16} />;
     case "health":
       return <Heart size={16} />;
-    case "streak":
-      return <Flame size={16} />;
     case "timer":
       return <Clock size={16} />;
   }
 }
 
-export function PlayModeShell({ mode, config }: PlayModeShellProps) {
+export function PlayModeShell({ mode, config, modeNavigation }: PlayModeShellProps) {
   const controller = usePlayModeController({ mode, config });
 
   return (
@@ -56,10 +57,12 @@ export function PlayModeShell({ mode, config }: PlayModeShellProps) {
             <ArrowLeft size={16} />
             Home
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#8d78ff]/28 bg-[#7d5cff]/14 px-4 py-2 text-sm font-semibold text-[#ece8ff]">
-            {getModeIcon(mode)}
-            {controller.activeMode.label}
-          </span>
+          {modeNavigation ?? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#8d78ff]/28 bg-[#7d5cff]/14 px-4 py-2 text-sm font-semibold text-[#ece8ff]">
+              {getModeIcon(mode)}
+              {controller.activeMode.label}
+            </span>
+          )}
         </div>
 
         {controller.timerDurationSeconds !== null ? (
@@ -107,19 +110,33 @@ export function PlayModeShell({ mode, config }: PlayModeShellProps) {
 
         <section className={`${PLAY_MODE_PANEL_CLASSNAME} play-mode-panel-float order-1 xl:h-full`} style={{ animationDelay: "0.25s" }}>
           <div className="grid gap-0 xl:h-full xl:grid-cols-[390px_minmax(0,1fr)]">
-            <ArtistSearchPanel
-              compactScreenArtistResults={controller.compactScreenArtistResults}
-              config={config}
-              isGameOver={controller.isGameOver}
-              isSearching={controller.isSearching}
-              onArtistSelect={controller.loadQuestion}
-              onQueryChange={controller.setQuery}
-              onReset={controller.resetSession}
-              onSearchSubmit={controller.searchArtists}
-              query={controller.query}
-              searchResults={controller.searchResults}
-              selectedArtist={controller.selectedArtist}
-            />
+            {controller.usesRandomQuestionSource ? (
+              <LeaderboardRandomPanel
+                config={config}
+                isGameOver={controller.isGameOver}
+                isLoadingQuestion={controller.isLoadingQuestion}
+                onReset={controller.resetSession}
+                onStart={controller.startRandomRun}
+                questionLoaded={Boolean(controller.question)}
+                roundsPlayed={controller.roundsPlayed}
+                score={controller.score}
+                selectedArtist={controller.selectedArtist}
+              />
+            ) : (
+              <ArtistSearchPanel
+                compactScreenArtistResults={controller.compactScreenArtistResults}
+                config={config}
+                isGameOver={controller.isGameOver}
+                isSearching={controller.isSearching}
+                onArtistSelect={controller.loadQuestion}
+                onQueryChange={controller.setQuery}
+                onReset={controller.resetSession}
+                onSearchSubmit={controller.searchArtists}
+                query={controller.query}
+                searchResults={controller.searchResults}
+                selectedArtist={controller.selectedArtist}
+              />
+            )}
 
             <LiveBoardPanel
               advanceActionLabel={controller.advanceActionLabel}

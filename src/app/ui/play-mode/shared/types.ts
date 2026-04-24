@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
-import type { GameMode } from "@/lib/game/modes";
-import type { MusicProviderName } from "@/lib/providers/types";
+import type { PlayableGameMode } from "@/lib/game/modes";
+import type { MusicProviderName, NormalizedArtist } from "@/lib/providers/types";
 
 export type QuestionOption = {
   trackId: string;
@@ -12,7 +12,8 @@ export type QuestionOption = {
 export type QuestionPayload = {
   questionId: string;
   artistId: string;
-  mode: GameMode;
+  artist?: NormalizedArtist;
+  mode: PlayableGameMode;
   provider: MusicProviderName;
   previewUrl: string;
   options: QuestionOption[];
@@ -41,6 +42,7 @@ export type PlayModeBackgroundBubble = {
 };
 
 export type PlayModeConfig = {
+  questionSource?: "artist-search" | "leaderboard-random";
   initialSearchQuery: string;
   provider: MusicProviderName;
   providerBadgeLabel: string;
