@@ -2,18 +2,18 @@ import type { ComponentType } from "react";
 
 import type { GameMode } from "@/lib/game/modes";
 
-import { ArcadeModePage } from "./arcade";
-import { DailyModePage } from "./daily";
+import { HealthModePage } from "./health";
 import { StandardModePage } from "./standard";
 import { StreakModePage } from "./streak";
+import { TimerModePage } from "./timer";
 
 type LivePlayModeComponent = ComponentType;
 
 const livePlayModeBySlug: Record<GameMode, LivePlayModeComponent> = {
   standard: StandardModePage,
-  daily: DailyModePage,
+  health: HealthModePage,
   streak: StreakModePage,
-  arcade: ArcadeModePage
+  timer: TimerModePage
 };
 
 export function getLivePlayModeComponent(mode: GameMode): LivePlayModeComponent {

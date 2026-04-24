@@ -11,18 +11,21 @@ import {
 
 describe("game modes", () => {
   it("exposes the canonical mode list in order", () => {
-    expect(GAME_MODE_LIST.map((mode) => mode.slug)).toEqual(["standard", "daily", "streak", "arcade"]);
+    expect(GAME_MODE_LIST.map((mode) => mode.slug)).toEqual(["standard", "health", "streak", "timer"]);
   });
 
   it("builds canonical play paths", () => {
     expect(getGameModePath(DEFAULT_GAME_MODE)).toBe("/play/standard");
-    expect(getGameModePath("arcade")).toBe("/play/arcade");
+    expect(getGameModePath("health")).toBe("/play/health");
+    expect(getGameModePath("timer")).toBe("/play/timer");
   });
 
   it("resolves valid modes and rejects unknown slugs", () => {
-    expect(isGameMode("arcade")).toBe(true);
+    expect(isGameMode("health")).toBe(true);
+    expect(isGameMode("timer")).toBe(true);
+    expect(isGameMode("daily")).toBe(false);
     expect(isGameMode("hardcore")).toBe(false);
-    expect(getGameModeConfig("daily")?.isLive).toBe(false);
+    expect(getGameModeConfig("health")?.isLive).toBe(true);
     expect(getGameModeConfig("hardcore")).toBeNull();
   });
 
@@ -34,10 +37,17 @@ describe("game modes", () => {
       }
     });
 
-    expect(resolvePlayRoute("daily")).toMatchObject({
-      status: "coming-soon",
+    expect(resolvePlayRoute("timer")).toMatchObject({
+      status: "live",
       config: {
-        slug: "daily"
+        slug: "timer"
+      }
+    });
+
+    expect(resolvePlayRoute("health")).toMatchObject({
+      status: "live",
+      config: {
+        slug: "health"
       }
     });
 

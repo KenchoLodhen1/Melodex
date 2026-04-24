@@ -44,7 +44,9 @@ export type PlayModeConfig = {
   initialSearchQuery: string;
   provider: MusicProviderName;
   providerBadgeLabel: string;
-  targetScore: number;
+  targetScore?: number;
+  timerDurationSeconds?: number;
+  startingLives?: number;
   searchStepLabel: string;
   boardStepLabel: string;
   searchFieldLabel: string;
@@ -64,7 +66,9 @@ export type PlayModeConfig = {
   idleProgressCopy: string;
   confirmActionLabel: string;
   nextQuestionActionLabel: string;
-  targetReachedActionLabel: string;
+  targetReachedActionLabel?: string;
+  timerExpiredActionLabel?: string;
+  outOfLivesActionLabel?: string;
   catalogExhaustedActionLabel: string;
   backgroundBubbles: readonly PlayModeBackgroundBubble[];
 };

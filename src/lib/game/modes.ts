@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const gameModeValues = ["standard", "daily", "streak", "arcade"] as const;
+export const gameModeValues = ["standard", "health", "streak", "timer"] as const;
 export const gameModeSchema = z.enum(gameModeValues);
 
 export type GameMode = z.infer<typeof gameModeSchema>;
@@ -31,12 +31,12 @@ const gameModeConfigBySlug: Record<GameMode, GameModeConfig> = {
     isLive: true,
     comingSoonCopy: "Standard mode is already live and ready to play."
   },
-  daily: {
-    slug: "daily",
-    label: "Daily",
-    homepageDescription: "One featured challenge each day with a fresh set of songs to identify.",
-    isLive: false,
-    comingSoonCopy: "Daily mode will add a once-per-day shared challenge with its own cadence and leaderboard feel."
+  health: {
+    slug: "health",
+    label: "Health",
+    homepageDescription: "Start with three hearts. Every missed song costs one, so protect the run.",
+    isLive: true,
+    comingSoonCopy: "Health mode is already live and ready to play."
   },
   streak: {
     slug: "streak",
@@ -45,12 +45,12 @@ const gameModeConfigBySlug: Record<GameMode, GameModeConfig> = {
     isLive: false,
     comingSoonCopy: "Streak mode will center the whole run around momentum, pressure, and protecting your combo."
   },
-  arcade: {
-    slug: "arcade",
-    label: "Arcade",
-    homepageDescription: "Faster rounds, quicker decisions, and nonstop music trivia pressure.",
-    isLive: false,
-    comingSoonCopy: "Arcade mode will push faster pacing and tighter decision windows than the standard ruleset."
+  timer: {
+    slug: "timer",
+    label: "Timer",
+    homepageDescription: "Beat the clock in timed music trivia rounds where every guess matters.",
+    isLive: true,
+    comingSoonCopy: "Timer mode will turn each run into a race against the clock with tighter decision windows."
   }
 };
 

@@ -10,6 +10,7 @@ type SessionScorePanelProps = {
   config: PlayModeConfig;
   selectedArtist: NormalizedArtist | null;
   score: number;
+  targetScore: number;
   scorePercentage: number;
   songsRemaining: number | null;
   artistKnowledgePercentage: number;
@@ -22,6 +23,7 @@ export function SessionScorePanel({
   config,
   selectedArtist,
   score,
+  targetScore,
   scorePercentage,
   songsRemaining,
   artistKnowledgePercentage,
@@ -57,7 +59,7 @@ export function SessionScorePanel({
                 <div className="text-center">
                   <strong className="block text-4xl font-semibold tracking-[-0.06em] text-white">
                     {score}
-                    <span className="text-white/45">/{config.targetScore}</span>
+                    <span className="text-white/45">/{targetScore}</span>
                   </strong>
                   <span className="mt-1 block text-xs font-bold uppercase tracking-[0.22em] text-white/45">Score</span>
                 </div>
@@ -81,7 +83,7 @@ export function SessionScorePanel({
               <div className="rounded-[1.5rem] border border-white/10 bg-white/4 px-4 py-4">
                 <span className="text-xs font-bold uppercase tracking-[0.24em] text-white/45">Target</span>
                 <div className="mt-3 flex items-end gap-2">
-                  <strong className="text-3xl font-semibold tracking-[-0.05em] text-white">{config.targetScore}</strong>
+                  <strong className="text-3xl font-semibold tracking-[-0.05em] text-white">{targetScore}</strong>
                   <span className="pb-1 text-sm text-white/54">points to win</span>
                 </div>
               </div>

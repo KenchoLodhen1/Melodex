@@ -24,9 +24,15 @@ type LiveBoardPanelProps = {
   isSubmittingAnswer: boolean;
   isGameOver: boolean;
   hasReachedTargetScore: boolean;
+  isCatalogExhausted: boolean;
+  isOutOfLives: boolean;
+  isTimerExpired: boolean;
   roundsPlayed: number;
   liveRoundNumber: number;
   score: number;
+  startingLives: number | null;
+  targetScore: number;
+  timerDurationSeconds: number | null;
   artistKnowledgePercentage: number;
   catalogProgress: string;
   isAdvanceDisabled: boolean;
@@ -50,9 +56,15 @@ export function LiveBoardPanel({
   isSubmittingAnswer,
   isGameOver,
   hasReachedTargetScore,
+  isCatalogExhausted,
+  isOutOfLives,
+  isTimerExpired,
   roundsPlayed,
   liveRoundNumber,
   score,
+  startingLives,
+  targetScore,
+  timerDurationSeconds,
   artistKnowledgePercentage,
   catalogProgress,
   isAdvanceDisabled,
@@ -61,6 +73,10 @@ export function LiveBoardPanel({
   onSelectTrack,
   onAdvance
 }: LiveBoardPanelProps) {
+  const isTimerGameOver = isTimerExpired && !isCatalogExhausted;
+  const isHealthGameOver = isOutOfLives;
+  const usesCorrectAnswerTarget = startingLives !== null || timerDurationSeconds !== null;
+
   function getOptionClassName(option: QuestionOption) {
     const baseClassName =
       "group relative overflow-hidden rounded-[1.65rem] border px-4 py-4 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-75";
@@ -155,11 +171,25 @@ export function LiveBoardPanel({
 
       {isGameOver ? (
         <div className="mb-4 flex items-start gap-3 rounded-[1.5rem] border border-emerald-400/20 bg-emerald-500/12 px-4 py-4 text-emerald-50">
-          <strong className="font-semibold">{hasReachedTargetScore ? "Run complete." : "Catalog exhausted."}</strong>
+          <strong className="font-semibold">
+            {isTimerGameOver
+              ? "Time up."
+              : isHealthGameOver
+                ? "Out of hearts."
+                : hasReachedTargetScore
+                  ? "Run complete."
+                  : "Catalog exhausted."}
+          </strong>
           <span>
-            {hasReachedTargetScore
-              ? `You reached ${config.targetScore} points in ${roundsPlayed} rounds.`
-              : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
+            {isTimerGameOver
+              ? `You got ${score} correct in ${roundsPlayed} rounds before the clock ran out.`
+              : isHealthGameOver
+                ? `You lost all ${startingLives ?? 3} hearts after ${roundsPlayed} rounds.`
+                : hasReachedTargetScore
+                  ? usesCorrectAnswerTarget
+                    ? `You reached ${targetScore} correct answers in ${roundsPlayed} rounds.`
+                    : `You reached ${targetScore} points in ${roundsPlayed} rounds.`
+                  : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
           </span>
         </div>
       ) : null}
@@ -295,7 +325,9 @@ export function LiveBoardPanel({
               <strong className="font-semibold">{answer.correct ? "Correct." : "Not this time."}</strong>{" "}
               <span>
                 {answer.correct
-                  ? `You earned ${answer.points} point${answer.points === 1 ? "" : "s"}.`
+                  ? usesCorrectAnswerTarget
+                    ? `Correct answers: ${score}/${targetScore}.`
+                    : `You earned ${answer.points} point${answer.points === 1 ? "" : "s"}.`
                   : `Correct answer: ${correctOption?.title ?? answer.correctTrackId}.`}
               </span>
             </div>
@@ -320,8 +352,11 @@ export function LiveBoardPanel({
               </div>
 
               <p className="max-w-3xl text-base leading-8 text-white/68">
-                You guessed {score} out of {roundsPlayed} songs correctly, which puts your artist knowledge score at{" "}
-                {artistKnowledgePercentage}%. Reset to spin up a new session.
+                {isTimerGameOver
+                  ? `You got ${score} correct in ${roundsPlayed} rounds before time ran out. Accuracy finished at ${artistKnowledgePercentage}%. Reset to start a new timer run.`
+                  : isHealthGameOver
+                    ? `You got ${score} correct before losing all ${startingLives ?? 3} hearts. Accuracy finished at ${artistKnowledgePercentage}%. Reset to start a new health run.`
+                    : `You guessed ${score} out of ${roundsPlayed} songs correctly, which puts your artist knowledge score at ${artistKnowledgePercentage}%. Reset to spin up a new session.`}
               </p>
             </div>
           ) : null}
