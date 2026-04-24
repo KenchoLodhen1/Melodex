@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 import { Geist } from "next/font/google";
@@ -19,7 +20,10 @@ type RootLayoutProps = {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body className="min-h-screen bg-[#f6f2ea] text-slate-800 antialiased">{children}</body>
+      <body className="min-h-screen bg-[#f6f2ea] text-slate-800 antialiased">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

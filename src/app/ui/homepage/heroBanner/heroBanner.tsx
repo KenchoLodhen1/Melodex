@@ -1,7 +1,24 @@
-export function HeroBanner() {
+import { AuthLink, AuthMenu } from "@/app/ui/auth/auth-menu";
+import { createClient } from "@/utils/supabase/server";
+
+function getMetadataString(value: unknown) {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export async function HeroBanner() {
+  const supabase = await createClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+  const username =
+    getMetadataString(user?.user_metadata.username) ?? getMetadataString(user?.user_metadata.display_name);
+
   return (
     <section className="relative text-white">
       <div className="relative mx-auto min-h-screen w-full max-w-368 px-4 py-8 sm:px-10 lg:px-16 lg:py-14">
+        <div className="hero-copy-slide-in absolute right-4 top-6 z-30 sm:right-10 lg:right-16 lg:top-10">
+          {user ? <AuthMenu email={user.email} username={username} /> : <AuthLink />}
+        </div>
         <div className="flex min-h-[88vh] items-start pt-12 sm:pt-16 lg:pt-8">
           <div className="hero-copy-slide-in relative z-20 w-full max-w-[24rem] sm:max-w-md lg:max-w-104">
             <h1 className="max-w-[12ch] text-4xl font-semibold tracking-[-0.06em] text-white sm:mt-4 sm:text-5xl lg:text-[3.5rem] lg:leading-[0.92]">
