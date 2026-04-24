@@ -42,9 +42,24 @@ jobs:
       - name: Validate Supabase deployment config
         shell: bash
         run: |
-          test -n "$SUPABASE_ACCESS_TOKEN"
-          test -n "$SUPABASE_DB_PASSWORD"
-          test -n "$SUPABASE_PROJECT_ID"
+          missing=0
+
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Missing environment secret SUPABASE_ACCESS_TOKEN."
+            missing=1
+          fi
+
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Missing environment secret SUPABASE_DB_PASSWORD."
+            missing=1
+          fi
+
+          if [ -z "$SUPABASE_PROJECT_ID" ]; then
+            echo "::error::Missing environment variable SUPABASE_PROJECT_ID."
+            missing=1
+          fi
+
+          exit "$missing"
 
       - name: Link Supabase project
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
