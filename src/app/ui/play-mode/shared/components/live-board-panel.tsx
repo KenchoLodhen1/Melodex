@@ -39,6 +39,7 @@ type LiveBoardPanelProps = {
   isAdvanceDisabled: boolean;
   advanceActionLabel: string;
   shouldShowAdvanceSparkles: boolean;
+  leaderboardSaveMessage?: string | null;
   onSelectTrack: (trackId: string) => void;
   onAdvance: () => void;
 };
@@ -71,6 +72,7 @@ export function LiveBoardPanel({
   isAdvanceDisabled,
   advanceActionLabel,
   shouldShowAdvanceSparkles,
+  leaderboardSaveMessage,
   onSelectTrack,
   onAdvance
 }: LiveBoardPanelProps) {
@@ -198,26 +200,29 @@ export function LiveBoardPanel({
 
       {isGameOver ? (
         <div className="mb-4 flex items-start gap-3 rounded-[1.5rem] border border-emerald-400/20 bg-emerald-500/12 px-4 py-4 text-emerald-50">
-          <strong className="font-semibold">
-            {isTimerGameOver
-              ? "Time up."
-              : isHealthGameOver
-                ? "Out of hearts."
-                : hasReachedTargetScore
-                  ? "Run complete."
-                  : "Catalog exhausted."}
-          </strong>
-          <span>
-            {isTimerGameOver
-              ? `You got ${score} correct in ${roundsPlayed} rounds before the clock ran out.`
+          <div>
+            <strong className="font-semibold">
+              {isTimerGameOver
+                ? "Time up."
+                : isHealthGameOver
+                  ? "Out of hearts."
+                  : hasReachedTargetScore
+                    ? "Run complete."
+                    : "Catalog exhausted."}
+            </strong>{" "}
+            <span>
+              {isTimerGameOver
+                ? `You got ${score} correct in ${roundsPlayed} rounds before the clock ran out.`
                 : isHealthGameOver
                   ? `You lost all ${startingLives ?? 3} hearts after ${roundsPlayed} rounds.`
-                : hasReachedTargetScore
-                  ? hasScoreTarget
-                    ? `You reached ${targetScore} correct answers in ${roundsPlayed} rounds.`
-                    : `You reached ${targetScore} points in ${roundsPlayed} rounds.`
-                  : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
-          </span>
+                  : hasReachedTargetScore
+                    ? hasScoreTarget
+                      ? `You reached ${targetScore} correct answers in ${roundsPlayed} rounds.`
+                      : `You reached ${targetScore} points in ${roundsPlayed} rounds.`
+                    : `You played every previewable song in this session across ${roundsPlayed} rounds.`}
+            </span>
+            {leaderboardSaveMessage ? <p className="mt-2 text-sm text-emerald-50/78">{leaderboardSaveMessage}</p> : null}
+          </div>
         </div>
       ) : null}
 

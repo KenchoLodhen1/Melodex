@@ -286,6 +286,17 @@ export function CircleMenu({
                             ? 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 12px 32px rgba(30,18,72,0.3)'
                             : '0 18px 42px rgba(125,92,255,0.35)'
                     }}
+                    whileHover={
+                        isTouchDevice
+                            ? undefined
+                            : {
+                                  backgroundColor: isOpen ? 'rgba(91,67,189,0.86)' : '#8b6bff',
+                                  boxShadow: isOpen
+                                      ? 'inset 0 0 0 1px rgba(255,255,255,0.18), 0 16px 40px rgba(125,92,255,0.32)'
+                                      : '0 22px 58px rgba(125,92,255,0.52)',
+                                  y: isOpen ? 0 : -30
+                              }
+                    }
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                     className={cn(
                         'relative z-20 flex items-center justify-center border text-white outline-none backdrop-blur-sm',

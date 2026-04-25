@@ -24,9 +24,21 @@ export default async function SettingsPage() {
     redirect(`/login?next=${encodeURIComponent("/settings")}`);
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name,avatar_url")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
   const username =
-    getMetadataString(user.user_metadata.username) ?? getMetadataString(user.user_metadata.display_name) ?? "";
-  const avatarUrl = getMetadataString(user.user_metadata.avatar_url) ?? getMetadataString(user.user_metadata.picture);
+    getMetadataString(profile?.display_name) ??
+    getMetadataString(user.user_metadata.username) ??
+    getMetadataString(user.user_metadata.display_name) ??
+    "";
+  const avatarUrl =
+    getMetadataString(profile?.avatar_url) ??
+    getMetadataString(user.user_metadata.avatar_url) ??
+    getMetadataString(user.user_metadata.picture);
 
   return <SettingsForm email={user.email} initialAvatarUrl={avatarUrl} initialUsername={username} />;
 }

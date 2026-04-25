@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 import { getGameModeConfig, type GameModeConfig, type PlayableGameMode } from "@/lib/game/modes";
+import type { LeaderboardScoreSaveResult } from "@/lib/leaderboard/schemas";
 import type { NormalizedArtist } from "@/lib/providers/types";
 import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 
@@ -55,6 +56,10 @@ export type PlayModeController = {
   timerRingStyle: CSSProperties;
   knowledgeRingStyle: CSSProperties;
   usesRandomQuestionSource: boolean;
+  leaderboardSaveStatus: "idle" | "saving" | "saved" | "not_best" | "error";
+  leaderboardSaveMessage: string | null;
+  leaderboardBestScore: number | null;
+  leaderboardRefreshKey: number;
   setQuery: (value: string) => void;
   searchArtists: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   startRandomRun: () => Promise<void>;
@@ -126,6 +131,12 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   const [lifeLossAnimationKey, setLifeLossAnimationKey] = useState(0);
   const [timerEndsAt, setTimerEndsAt] = useState<number | null>(null);
   const [timerNow, setTimerNow] = useState(() => Date.now());
+  const [leaderboardSaveStatus, setLeaderboardSaveStatus] = useState<PlayModeController["leaderboardSaveStatus"]>("idle");
+  const [leaderboardSaveMessage, setLeaderboardSaveMessage] = useState<string | null>(null);
+  const [leaderboardBestScore, setLeaderboardBestScore] = useState<number | null>(null);
+  const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
+  const runIdRef = useRef(0);
+  const savedRunKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (timerEndsAt === null) {
@@ -202,10 +213,75 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     background: `radial-gradient(circle, rgba(7,10,20,0.94) 56%, transparent 57%), conic-gradient(#2dd4a8 ${artistKnowledgePercentage}%, rgba(255,255,255,0.12) 0)`
   } satisfies CSSProperties;
 
+  useEffect(() => {
+    if (!usesRandomQuestionSource || !isGameOver || roundsPlayed === 0) {
+      return;
+    }
+
+    const runKey = `${mode}:${runIdRef.current}`;
+
+    if (savedRunKeyRef.current === runKey) {
+      return;
+    }
+
+    savedRunKeyRef.current = runKey;
+    let isCancelled = false;
+
+    async function saveLeaderboardScore() {
+      setLeaderboardSaveStatus("saving");
+      setLeaderboardSaveMessage("Saving leaderboard score...");
+
+      try {
+        const response = await requestJson<LeaderboardScoreSaveResult>("/api/leaderboard/scores", {
+          method: "POST",
+          body: JSON.stringify({
+            mode,
+            score,
+            roundsPlayed,
+            accuracy: artistKnowledgePercentage
+          })
+        });
+
+        if (isCancelled) {
+          return;
+        }
+
+        setLeaderboardBestScore(response.data.score.score);
+        setLeaderboardSaveStatus(response.data.isNewBest ? "saved" : "not_best");
+        setLeaderboardSaveMessage(
+          response.data.isNewBest
+            ? `New personal best saved: ${response.data.score.score}.`
+            : `Run ended at ${score}. Your best remains ${response.data.score.score}.`
+        );
+        setLeaderboardRefreshKey((current) => current + 1);
+      } catch (error) {
+        if (isCancelled) {
+          return;
+        }
+
+        setLeaderboardSaveStatus("error");
+        setLeaderboardSaveMessage(error instanceof Error ? error.message : "Could not save leaderboard score.");
+      }
+    }
+
+    void saveLeaderboardScore();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [artistKnowledgePercentage, isGameOver, mode, roundsPlayed, score, usesRandomQuestionSource]);
+
   function resetLives() {
     setLivesRemaining(startingLives ?? 0);
     setLastLostLifeIndex(null);
     setLifeLossAnimationKey(0);
+  }
+
+  function resetLeaderboardSaveState() {
+    savedRunKeyRef.current = null;
+    setLeaderboardSaveStatus("idle");
+    setLeaderboardSaveMessage(null);
+    setLeaderboardBestScore(null);
   }
 
   async function searchArtists(event: FormEvent<HTMLFormElement>) {
@@ -327,6 +403,8 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     const sessionTokens = resetRun ? [] : seenQuestionTokens;
 
     if (resetRun) {
+      runIdRef.current += 1;
+      resetLeaderboardSaveState();
       setSelectedArtist(null);
       setSearchResults([]);
       setScore(0);
@@ -433,6 +511,8 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   }
 
   function resetSession() {
+    runIdRef.current += 1;
+    resetLeaderboardSaveState();
     setSelectedArtist(null);
     setQuestion(null);
     setAnswer(null);
@@ -542,6 +622,10 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     timerRingStyle,
     knowledgeRingStyle,
     usesRandomQuestionSource,
+    leaderboardSaveStatus,
+    leaderboardSaveMessage,
+    leaderboardBestScore,
+    leaderboardRefreshKey,
     setQuery: updateQuery,
     searchArtists,
     startRandomRun,

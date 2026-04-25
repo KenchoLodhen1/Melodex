@@ -88,10 +88,21 @@ export function AuthMenu({ avatarUrl, email, username }: AuthMenuProps) {
 export function AuthLink() {
   return (
     <Link
-      className="inline-flex items-center justify-center rounded-full border border-white/12 bg-white/6 px-4 py-2 text-sm font-semibold text-white/76 backdrop-blur transition hover:bg-white/10 hover:text-white"
+      className="inline-flex items-center justify-center rounded-full border border-white/12 bg-white/6 px-4 py-2 text-sm font-semibold text-white/76 backdrop-blur transition hover:-translate-y-0.5 hover:border-transparent hover:bg-[#8b6bff] hover:text-white hover:shadow-[0_22px_58px_rgba(125,92,255,0.52)]"
       href="/login"
     >
       Log in
+    </Link>
+  );
+}
+
+export function LeaderboardLink() {
+  return (
+    <Link
+      className="leaderboard-nav-gold relative inline-flex items-center justify-center overflow-hidden rounded-full border border-[#facc15] bg-[#dca80d] px-4 py-2 text-sm font-semibold text-white shadow-[0_16px_38px_rgba(250,204,21,0.2)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-[#f0bd1d] hover:shadow-[0_22px_58px_rgba(250,204,21,0.3)]"
+      href="/leaderboard"
+    >
+      <span className="relative z-10">Leaderboard</span>
     </Link>
   );
 }
