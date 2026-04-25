@@ -1,4 +1,4 @@
-import { AuthLink, AuthMenu } from "@/app/ui/auth/auth-menu";
+import { AuthLink, AuthMenu, LeaderboardLink } from "@/app/ui/auth/auth-menu";
 import { createClient } from "@/utils/supabase/server";
 
 function getMetadataString(value: unknown) {
@@ -18,7 +18,8 @@ export async function HeroBanner() {
   return (
     <section className="relative text-white">
       <div className="relative mx-auto min-h-screen w-full max-w-368 px-4 py-8 sm:px-10 lg:px-16 lg:py-14">
-        <div className="hero-copy-slide-in absolute right-4 top-6 z-30 sm:right-10 lg:right-16 lg:top-10">
+        <div className="hero-copy-slide-in absolute right-4 top-6 z-30 flex items-center gap-3 sm:right-10 lg:right-16 lg:top-10">
+          <LeaderboardLink />
           {user ? <AuthMenu avatarUrl={avatarUrl} email={user.email} username={username} /> : <AuthLink />}
         </div>
         <div className="flex min-h-[88vh] items-start pt-12 sm:pt-16 lg:pt-8">

@@ -212,6 +212,21 @@ export function SettingsForm({ email, initialAvatarUrl, initialUsername }: Setti
         throw error;
       }
 
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        {
+          user_id: user.id,
+          display_name: trimmedUsername,
+          updated_at: new Date().toISOString()
+        },
+        {
+          onConflict: "user_id"
+        }
+      );
+
+      if (profileError) {
+        throw profileError;
+      }
+
       setUsername(trimmedUsername);
       setProfileMessage("Username saved.");
       router.refresh();
@@ -363,6 +378,22 @@ export function SettingsForm({ email, initialAvatarUrl, initialUsername }: Setti
 
       if (updateError) {
         throw updateError;
+      }
+
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        {
+          user_id: user.id,
+          display_name: displayName,
+          avatar_url: versionedAvatarUrl,
+          updated_at: new Date().toISOString()
+        },
+        {
+          onConflict: "user_id"
+        }
+      );
+
+      if (profileError) {
+        throw profileError;
       }
 
       setAvatarUrl(versionedAvatarUrl);

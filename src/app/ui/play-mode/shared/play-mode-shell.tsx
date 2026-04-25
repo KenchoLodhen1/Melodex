@@ -35,6 +35,7 @@ function getModeIcon(mode: PlayableGameMode) {
 
 export function PlayModeShell({ mode, config, modeNavigation }: PlayModeShellProps) {
   const controller = usePlayModeController({ mode, config });
+  const leaderboardMode = mode === "health" || mode === "timer" ? mode : "health";
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-[#05060d] text-white">
@@ -115,6 +116,8 @@ export function PlayModeShell({ mode, config, modeNavigation }: PlayModeShellPro
                 config={config}
                 isGameOver={controller.isGameOver}
                 isLoadingQuestion={controller.isLoadingQuestion}
+                leaderboardRefreshKey={controller.leaderboardRefreshKey}
+                mode={leaderboardMode}
                 onReset={controller.resetSession}
                 onStart={controller.startRandomRun}
                 questionLoaded={Boolean(controller.question)}
@@ -154,6 +157,7 @@ export function PlayModeShell({ mode, config, modeNavigation }: PlayModeShellPro
               isGameOver={controller.isGameOver}
               isLoadingQuestion={controller.isLoadingQuestion}
               isSubmittingAnswer={controller.isSubmittingAnswer}
+              leaderboardSaveMessage={controller.leaderboardSaveMessage}
               liveRoundNumber={controller.liveRoundNumber}
               onAdvance={controller.advanceRound}
               onSelectTrack={controller.selectTrack}

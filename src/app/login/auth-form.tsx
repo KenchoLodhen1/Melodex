@@ -80,6 +80,23 @@ export function AuthForm({ initialErrorMessage, redirectTo }: AuthFormProps) {
         throw error;
       }
 
+      if (data.session && data.user) {
+        const { error: profileError } = await supabase.from("profiles").upsert(
+          {
+            user_id: data.user.id,
+            display_name: trimmedUsername,
+            updated_at: new Date().toISOString()
+          },
+          {
+            onConflict: "user_id"
+          }
+        );
+
+        if (profileError) {
+          throw profileError;
+        }
+      }
+
       if (data.session) {
         router.push(redirectTo);
         router.refresh();
