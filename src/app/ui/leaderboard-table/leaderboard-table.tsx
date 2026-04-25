@@ -208,7 +208,7 @@ export function LeaderboardTable() {
           </div>
         </div>
 
-        <section className="overflow-hidden rounded-[1.8rem] border border-white/10 bg-white/[0.055] shadow-[0_24px_80px_rgba(5,5,20,0.35)] backdrop-blur-xl">
+        <section className="overflow-hidden rounded-[1.8rem] border border-white/10 bg-white/5.5 shadow-[0_24px_80px_rgba(5,5,20,0.35)] backdrop-blur-xl">
           <div className="border-b border-white/10 px-5 py-5">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/38">{activeModeConfig.label} Mode</p>
             <p className="mt-2 text-sm leading-6 text-white/58">{getModeDescription(activeModeConfig.mode)}</p>
@@ -224,7 +224,7 @@ export function LeaderboardTable() {
             <p className="px-5 py-8 text-sm text-white/58">No saved scores yet.</p>
           ) : (
             <div className="leaderboard-table-scroll overflow-x-auto overflow-y-hidden">
-              <table className="w-full min-w-[34rem] border-collapse text-left">
+              <table className="w-full min-w-136 border-collapse text-left">
                 <thead>
                   <tr className="border-b border-white/10 text-xs font-bold uppercase tracking-[0.18em] text-white/38">
                     <th className="px-5 py-3">Rank</th>
