@@ -1,54 +1,144 @@
 # Melodex
 
-Melodex is a simple full-stack music trivia app built with Next.js App Router. Users pick an artist, the backend fetches normalized tracks from a provider, filters for usable preview clips, generates a multiple-choice question, and verifies answers without a database.
+Melodex is a full-stack music trivia game built with Next.js App Router, Supabase auth and leaderboards, Deezer-powered preview clips, and a 3D animated homepage. Players listen to short preview clips, choose the correct song title, and play across standard, health, timer, and ranked leaderboard modes.
+
+## Features
+
+- 3D animated homepage built with Three.js.
+- Deezer artist search and preview-clip based trivia questions.
+- Standard mode: get 10 correct answers at your own pace.
+- Health mode: get 10 correct answers before losing 3 hearts.
+- Timer mode: get 10 correct answers before the 3-minute clock runs out.
+- Leaderboard mode: authenticated ranked health and timer runs using random popular artists.
+- Supabase auth, public profiles, avatar uploads, and account deletion.
+- Leaderboard best-score saving per user and mode.
+- HMAC-signed answer tokens so the client cannot know the correct answer until it submits.
+- Track filtering for preview availability, duplicate title variants, and remix/mix variants.
+- Shared JSON API envelope and typed validation with Zod.
 
 ## Stack
 
 - Next.js 15 App Router
+- React 19
 - TypeScript
+- Tailwind CSS 4
+- Supabase Auth, Database, and Storage
+- Deezer API
+- Three.js
+- Framer Motion
 - Zod
-- Route Handlers
-- Vitest for lightweight pure-function tests
+- Vitest
+- Vercel Analytics
 
-## Architecture
+## Project Structure
 
-- `src/app/api/*`: HTTP surface for health, artist discovery, track lookup, question generation, and answer validation.
-- `src/app/page.tsx` plus `src/app/ui/*`: simple frontend for artist search and question play.
-- `src/lib/providers/*`: provider abstraction plus concrete adapters. Deezer is the only working v1 provider.
-- `src/lib/game/*`: pure game logic for preview filtering, dedupe, shuffling, question assembly, scoring, and stateless answer tokens.
-- `src/lib/utils/*`: env parsing, fetch wrapper, structured logging, and shared error handling.
-- `src/lib/validation/*`: Zod schemas for route inputs.
-- `src/types/api.ts`: shared API response and error envelope types.
+- `src/app`: App Router pages, layouts, middleware-backed auth flows, and API route handlers.
+- `src/app/ui`: Homepage, play-mode UI, auth menu, leaderboard table, and shared game panels.
+- `src/app/ui/play-mode/modes`: Standard, health, timer, and leaderboard mode configs.
+- `src/lib/game`: Pure game logic for modes, scoring, shuffling, dedupe, remix filtering, question building, leaderboard pools, and answer tokens.
+- `src/lib/providers`: Music provider abstraction plus Deezer, Apple Music, and Spotify adapters.
+- `src/lib/validation`: Zod schemas for artist, track, question, and answer requests.
+- `src/lib/leaderboard`: Leaderboard request and response schemas.
+- `src/lib/utils`: Fetch wrapper, app errors, logging, and helpers.
+- `src/utils/supabase`: Browser, server, middleware, and service-role Supabase clients.
+- `supabase/migrations`: Database, storage bucket, RLS, function, and grant migrations.
+- `docs/ui-components`: Notes for reusable UI components.
 
-## Provider abstraction
+## Game Modes
 
-All music adapters implement the same `MusicProvider` interface and return normalized artists and tracks:
+| Mode | Route | Auth | Rules |
+| --- | --- | --- | --- |
+| Standard | `/play/standard` | No | Pick an artist and reach 10 correct answers. |
+| Health | `/play/health` | No | Pick an artist, start with 3 hearts, and reach 10 correct answers before hearts run out. |
+| Timer | `/play/timer` | No | Pick an artist and reach 10 correct answers before the 3-minute clock expires. The timer freezes when the target is reached. |
+| Leaderboard | `/play/leaderboard` | Yes | Ranked health and timer runs using random popular artists. Scores save only when logged in. |
 
-- `deezer`: fully working in v1.
-- `apple`: scaffolded; returns `PROVIDER_NOT_CONFIGURED` unless credentials are present, then `PROVIDER_NOT_IMPLEMENTED`.
-- `spotify`: scaffolded; returns `PROVIDER_NOT_CONFIGURED` unless credentials are present, then `PROVIDER_NOT_IMPLEMENTED`.
+## Music Providers
 
-Provider query parameters default to `deezer` when omitted.
+All providers implement the `MusicProvider` interface and return normalized artists and tracks.
 
-## Environment variables
+- `deezer`: Fully working. Artist search uses Deezer search, and track lookup uses the public artist top-tracks feed.
+- `apple`: Scaffolded. Reports not configured unless `APPLE_MUSIC_DEVELOPER_TOKEN` is present, then reports not implemented.
+- `spotify`: Scaffolded. Reports not configured unless `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are present, then reports not implemented.
 
-Copy `.env.local.example` to `.env.local` and set what you need:
+Provider query parameters default to `deezer`.
+
+## Track Filtering
+
+Before a track can appear in a question, the app:
+
+- Requires a non-empty preview URL.
+- Deduplicates near-identical titles such as live, remastered, radio edit, acoustic, instrumental, feature, and version variants.
+- Removes remix-style tracks using visible titles, Deezer full titles, and album titles. This catches examples like `Remix`, `Remixes`, `Club Mix`, `Extended Mix`, `Bootleg`, and `Mashup`.
+
+## Supabase
+
+Supabase is used for auth, public profiles, avatars, and leaderboard persistence.
+
+### Tables
+
+- `public.profiles`
+  - `user_id uuid primary key`
+  - `display_name text`
+  - `avatar_url text`
+  - timestamps
+- `public.leaderboard_scores`
+  - one best score per `user_id` and `mode`
+  - supported modes: `health`, `timer`
+  - stores score, rounds played, accuracy, display name, avatar URL, and timestamps
+
+### Storage
+
+- `avatars` bucket
+  - public read
+  - max file size: 2 MB
+  - allowed MIME types: JPG, PNG, WebP
+  - users can upload, update, and delete files in their own folder.
+
+### Database Function
+
+- `public.submit_leaderboard_score(...)`
+  - called from the server with `SUPABASE_SERVICE_ROLE_KEY`
+  - inserts a user's first score for a mode
+  - updates only when the submitted score is better than the stored score
+  - returns `is_new_best`
+
+### RLS and Grants
+
+RLS is enabled for exposed public tables. Browser clients get limited access through policies; service-role server routes handle leaderboard reads and writes.
+
+Important production env:
+
+- `SUPABASE_SERVICE_ROLE_KEY` must exist on the server only.
+- Never expose the service role key as `NEXT_PUBLIC_*`.
+
+## Environment Variables
+
+Copy `.env.local.example` to `.env.local`:
 
 ```bash
 GAME_ANSWER_SECRET=change-me-in-production
 UPSTREAM_TIMEOUT_MS=8000
+
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
 APPLE_MUSIC_DEVELOPER_TOKEN=
 APPLE_MUSIC_STOREFRONT=us
+
 SPOTIFY_CLIENT_ID=
 SPOTIFY_CLIENT_SECRET=
 ```
 
 Notes:
 
-- `GAME_ANSWER_SECRET` should always be set in production. If it is missing locally, the app falls back to a development secret so build and smoke tests can still run.
-- Apple Music and Spotify are optional in v1 and do not block the Deezer MVP.
+- `GAME_ANSWER_SECRET` should always be set in production. Local development falls back to a development secret if it is missing.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are required for auth and browser Supabase calls.
+- `SUPABASE_SERVICE_ROLE_KEY` is required for leaderboard API routes and account deletion.
+- Apple Music and Spotify are optional scaffolds and do not block Deezer gameplay.
 
-## Local run
+## Local Development
 
 Install dependencies:
 
@@ -56,131 +146,78 @@ Install dependencies:
 npm.cmd install
 ```
 
-If the Next.js dev cache gets corrupted on Windows, clear it first:
-
-```bash
-npm.cmd run clean
-```
-
-Start development mode:
+Start the Next.js dev server:
 
 ```bash
 npm.cmd run dev
 ```
 
-The app listens on `http://127.0.0.1:3030` by default.
-
-Open the playable UI at:
+The app runs on:
 
 ```bash
 http://127.0.0.1:3030
 ```
 
-If you see errors like `Cannot find module './331.js'` or a transient `globals.css` resolution failure during development, stop the dev server and run:
+If the Next.js cache gets corrupted on Windows, clear it:
 
 ```bash
 npm.cmd run clean
 npm.cmd run dev
 ```
 
-Run the test suite:
+## Supabase Local Development
+
+This repo includes Supabase config and migrations. If you are working locally with Supabase CLI:
 
 ```bash
-npm.cmd run test
+supabase start
+supabase db reset
+supabase status -o env
 ```
 
-Type-check the project:
+Use the values from `supabase status -o env` to fill local Supabase env vars. For a hosted project, apply migrations with the Supabase CLI after linking the project:
 
 ```bash
-npm.cmd run typecheck
+supabase link --project-ref <project-ref>
+supabase db push
 ```
 
-Build for production:
+## Scripts
 
 ```bash
-npm.cmd run build
+npm.cmd run dev        # Start Next.js on port 3030
+npm.cmd run build      # Production build
+npm.cmd run start      # Start production server on port 3030
+npm.cmd run typegen    # Generate Next.js route types
+npm.cmd run typecheck  # Generate route types and run TypeScript
+npm.cmd run test       # Run Vitest
+npm.cmd run clean      # Remove .next and .next-dev
 ```
 
-Start the production server locally:
+## Main Pages
 
-```bash
-npm.cmd run start
-```
+- `/`: 3D homepage and game-mode selector.
+- `/play`: redirects or resolves the default play flow.
+- `/play/standard`: standard artist-based trivia.
+- `/play/health`: hearts-based artist trivia.
+- `/play/timer`: timed artist trivia.
+- `/play/leaderboard`: authenticated ranked health and timer modes.
+- `/leaderboard`: public leaderboard table.
+- `/login`: sign in and sign up.
+- `/settings`: authenticated profile, avatar, and account settings.
+- `/auth/callback`: Supabase auth callback.
 
-## Endpoints
+## API Endpoints
 
-### `GET /api/health`
-
-Returns service health plus provider readiness.
-
-Example:
-
-```bash
-curl.exe http://127.0.0.1:3030/api/health
-```
-
-### `GET /api/artists/search?q=...&provider=...`
-
-Searches artists through the selected provider and returns normalized artist objects.
-
-Example:
-
-```bash
-curl.exe "http://127.0.0.1:3030/api/artists/search?q=Taylor%20Swift&provider=deezer"
-```
-
-### `GET /api/artists/[artistId]/tracks?provider=...`
-
-Returns normalized tracks for the artist. In Deezer v1 this uses the artist top tracks feed, which is the most reliable public source for previewable clips.
-
-Example:
-
-```bash
-curl.exe "http://127.0.0.1:3030/api/artists/12246/tracks?provider=deezer"
-```
-
-### `GET /api/game/question?artistId=...&provider=...`
-
-Builds a trivia question from at least 4 distinct previewable tracks and returns an HMAC-signed answer token.
-
-Example:
-
-```bash
-curl.exe "http://127.0.0.1:3030/api/game/question?artistId=12246&provider=deezer"
-```
-
-Response shape:
+All API success responses use:
 
 ```json
 {
-  "data": {
-    "questionId": "uuid",
-    "artistId": "12246",
-    "provider": "deezer",
-    "previewUrl": "https://...",
-    "options": [
-      { "trackId": "1", "title": "Song A", "artworkUrl": "https://..." }
-    ],
-    "answerToken": "signed-token"
-  }
+  "data": {}
 }
 ```
 
-### `POST /api/game/answer`
-
-Validates the signed answer token and scores the submission without a database.
-
-Example:
-
-```bash
-curl.exe -X POST "http://127.0.0.1:3030/api/game/answer" ^
-  -H "Content-Type: application/json" ^
-  -d "{\"questionId\":\"<uuid>\",\"selectedTrackId\":\"<track-id>\",\"answerToken\":\"<token>\"}"
-```
-
-## Error model
-
-All failures use the same JSON envelope:
+Errors use:
 
 ```json
 {
@@ -192,27 +229,151 @@ All failures use the same JSON envelope:
 }
 ```
 
-Status mapping:
+### `GET /api/health`
 
-- `400`: validation errors and provider configuration/implementation issues
-- `404`: artist or track set not found
-- `422`: fewer than 4 distinct previewable tracks are available
-- `502`: upstream provider failure or timeout
-- `500`: unexpected internal failure
+Returns service health, current timestamp, whether the fallback answer secret is active, and provider readiness.
 
-## Tests
+```bash
+curl.exe http://127.0.0.1:3030/api/health
+```
 
-The current Vitest coverage focuses on pure game logic:
+### `GET /api/artists/search?q=...&provider=deezer`
 
-- shuffle preserves items
-- title dedupe removes near-duplicates
-- question building throws when fewer than 4 valid tracks remain
-- question building returns exactly 4 options
+Searches artists through the selected provider.
 
-## Limitations
+```bash
+curl.exe "http://127.0.0.1:3030/api/artists/search?q=Taylor%20Swift&provider=deezer"
+```
 
-- Deezer is the only end-to-end provider in v1.
-- Apple Music and Spotify are intentionally scaffolded only.
-- There is no database, session store, leaderboard, or persistent game history yet.
-- Answer validation is stateless and based on a signed token returned by `/api/game/question`.
-- Deezer track lookup currently uses the public artist top-tracks feed instead of a full discography crawl.
+### `GET /api/artists/[artistId]/tracks?provider=deezer`
+
+Returns normalized tracks for an artist.
+
+```bash
+curl.exe "http://127.0.0.1:3030/api/artists/12246/tracks?provider=deezer"
+```
+
+### `GET /api/game/question?artistId=...&mode=standard&provider=deezer`
+
+Builds a question from filtered previewable tracks and returns a signed answer token.
+
+```bash
+curl.exe "http://127.0.0.1:3030/api/game/question?artistId=12246&mode=standard&provider=deezer"
+```
+
+Response shape:
+
+```json
+{
+  "data": {
+    "questionId": "uuid",
+    "artistId": "12246",
+    "mode": "standard",
+    "provider": "deezer",
+    "previewUrl": "https://...",
+    "options": [
+      {
+        "trackId": "1",
+        "title": "Song A",
+        "artworkUrl": "https://..."
+      }
+    ],
+    "answerToken": "signed-token",
+    "totalPlayableTrackCount": 24
+  }
+}
+```
+
+### `POST /api/game/answer`
+
+Validates a signed answer token and returns the result.
+
+```bash
+curl.exe -X POST "http://127.0.0.1:3030/api/game/answer" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"mode\":\"standard\",\"questionId\":\"<uuid>\",\"selectedTrackId\":\"<track-id>\",\"answerToken\":\"<token>\"}"
+```
+
+### `GET /api/game/leaderboard-question?mode=health&provider=deezer`
+
+Authenticated endpoint for ranked runs. Chooses from a shuffled pool of popular artists and returns a signed question.
+
+### `GET /api/leaderboard/scores?mode=health&limit=10`
+
+Returns ranked leaderboard scores for `health` or `timer`.
+
+### `POST /api/leaderboard/scores`
+
+Authenticated endpoint that submits a completed ranked run.
+
+```json
+{
+  "mode": "health",
+  "score": 12,
+  "roundsPlayed": 15,
+  "accuracy": 80
+}
+```
+
+### `DELETE /api/account`
+
+Authenticated endpoint that signs the user out, removes their avatar, and deletes the Supabase auth user through the service-role client.
+
+## Error Codes
+
+- `UNAUTHORIZED`
+- `VALIDATION_ERROR`
+- `PROVIDER_NOT_CONFIGURED`
+- `PROVIDER_NOT_IMPLEMENTED`
+- `NOT_FOUND`
+- `INSUFFICIENT_TRACKS`
+- `CATALOG_EXHAUSTED`
+- `UPSTREAM_PROVIDER_ERROR`
+- `INVALID_ANSWER_TOKEN`
+- `INTERNAL_ERROR`
+
+Typical HTTP mapping:
+
+- `400`: validation, unsupported provider, or invalid answer token
+- `401`: authenticated route without a valid session
+- `404`: artist or tracks not found
+- `422`: fewer than 4 usable tracks or exhausted catalog
+- `502`: upstream provider error or timeout
+- `500`: unexpected server error
+
+## Testing
+
+Run:
+
+```bash
+npm.cmd run test
+npm.cmd run typecheck
+```
+
+Current coverage focuses on pure logic:
+
+- answer token signing, verification, expiry, and tamper protection
+- question building
+- title dedupe and remix filtering
+- shuffle behavior
+- game mode resolution
+- route validation schemas
+
+## Deployment Notes
+
+For production:
+
+- Set `GAME_ANSWER_SECRET` to a strong secret.
+- Set all Supabase env vars in the hosting platform.
+- Keep `SUPABASE_SERVICE_ROLE_KEY` server-only.
+- Apply all Supabase migrations to the production project.
+- Confirm Supabase auth redirect URLs include the production domain and `/auth/callback`.
+- Deezer works without provider credentials; Apple Music and Spotify are placeholders.
+
+## Known Limits
+
+- Deezer is the only fully working music provider.
+- Deezer track lookup uses the public artist top-tracks feed, not a full discography crawl.
+- Leaderboard mode supports ranked health and timer runs only.
+- Scores save one best score per user per ranked mode.
+- Answer validation is stateless and based on signed tokens.
