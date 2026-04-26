@@ -113,6 +113,19 @@ const MenuItem = ({ item, index, totalItems, onSelect, isSelected = false, isTou
                           }
                       }
             }
+            whileTap={
+                disabled
+                    ? undefined
+                    : {
+                          scale: 1.06,
+                          x: hoverOffset.x,
+                          y: hoverOffset.y,
+                          transition: {
+                              duration: 0.14,
+                              ease: 'easeOut'
+                          }
+                      }
+            }
             transition={{ delay: index * 0.03, duration: 0.18, ease: 'easeOut' }}
             onClick={() => {
                 if (disabled) {
@@ -297,6 +310,14 @@ export function CircleMenu({
                                   y: isOpen ? 0 : -30
                               }
                     }
+                    whileTap={{
+                        scale: 0.97,
+                        y: isOpen ? 0 : -26,
+                        transition: {
+                            duration: 0.12,
+                            ease: 'easeOut'
+                        }
+                    }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                     className={cn(
                         'relative z-20 flex items-center justify-center border text-white outline-none backdrop-blur-sm',
