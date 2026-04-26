@@ -22,6 +22,7 @@ export type NormalizedTrack = {
   artistId: string;
   artistName: string;
   title: string;
+  fullTitle?: string;
   albumTitle?: string;
   artworkUrl?: string;
   previewUrl?: string;

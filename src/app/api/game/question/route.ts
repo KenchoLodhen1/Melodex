@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAnswerToken, verifyAnswerToken } from "@/lib/game/answerToken";
 import { buildQuestion } from "@/lib/game/buildQuestion";
 import { getEnv } from "@/lib/config/env";
-import { dedupeTracksByTitle, filterPreviewableTracks } from "@/lib/game/shuffle";
+import { filterPlayableTracks } from "@/lib/game/shuffle";
 import { getProvider } from "@/lib/providers";
 import { gameQuestionQuerySchema } from "@/lib/validation/game";
 import { createAppError, handleRouteError } from "@/lib/utils/errors";
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     const question = buildQuestion(tracks, {
       excludedCorrectTrackIds
     });
-    const totalPlayableTrackCount = dedupeTracksByTitle(filterPreviewableTracks(tracks)).length;
+    const totalPlayableTrackCount = filterPlayableTracks(tracks).length;
     const answerToken = createAnswerToken(
       {
         questionId: question.questionId,

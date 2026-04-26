@@ -105,6 +105,7 @@ function normalizeTrack(artistId: string, track: DeezerTrack): NormalizedTrack |
     artistId,
     artistName,
     title,
+    fullTitle: track.title,
     albumTitle: track.album?.title,
     artworkUrl: selectAlbumArtwork(track.album),
     previewUrl: track.preview ?? undefined,

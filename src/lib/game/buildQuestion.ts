@@ -1,7 +1,7 @@
 import type { NormalizedTrack } from "@/lib/providers/types";
 import { createAppError } from "@/lib/utils/errors";
 
-import { dedupeTracksByTitle, filterPreviewableTracks, randomItem, shuffleArray } from "@/lib/game/shuffle";
+import { filterPlayableTracks, randomItem, shuffleArray } from "@/lib/game/shuffle";
 
 export type QuestionOption = {
   trackId: string;
@@ -26,7 +26,7 @@ export function buildQuestion(
   options: BuildQuestionOptions = {}
 ): BuiltQuestion {
   const random = options.random ?? Math.random;
-  const previewableTracks = dedupeTracksByTitle(filterPreviewableTracks(tracks));
+  const previewableTracks = filterPlayableTracks(tracks);
   const excludedCorrectTrackIds = new Set(options.excludedCorrectTrackIds ?? []);
 
   if (previewableTracks.length < 4) {

@@ -130,6 +130,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   const [lastLostLifeIndex, setLastLostLifeIndex] = useState<number | null>(null);
   const [lifeLossAnimationKey, setLifeLossAnimationKey] = useState(0);
   const [timerEndsAt, setTimerEndsAt] = useState<number | null>(null);
+  const [frozenTimerRemainingSeconds, setFrozenTimerRemainingSeconds] = useState<number | null>(null);
   const [timerNow, setTimerNow] = useState(() => Date.now());
   const [leaderboardSaveStatus, setLeaderboardSaveStatus] = useState<PlayModeController["leaderboardSaveStatus"]>("idle");
   const [leaderboardSaveMessage, setLeaderboardSaveMessage] = useState<string | null>(null);
@@ -152,7 +153,9 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   }, [timerEndsAt]);
 
   const timerRemainingSeconds =
-    timerDurationSeconds === null
+    frozenTimerRemainingSeconds !== null
+      ? frozenTimerRemainingSeconds
+      : timerDurationSeconds === null
       ? null
       : timerEndsAt === null
         ? timerDurationSeconds
@@ -212,6 +215,16 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
   const knowledgeRingStyle = {
     background: `radial-gradient(circle, rgba(7,10,20,0.94) 56%, transparent 57%), conic-gradient(#2dd4a8 ${artistKnowledgePercentage}%, rgba(255,255,255,0.12) 0)`
   } satisfies CSSProperties;
+
+  useEffect(() => {
+    if (!hasReachedTargetScore || timerEndsAt === null) {
+      return;
+    }
+
+    setFrozenTimerRemainingSeconds(Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000)));
+    setTimerEndsAt(null);
+    setTimerNow(Date.now());
+  }, [hasReachedTargetScore, timerEndsAt]);
 
   useEffect(() => {
     if (!usesRandomQuestionSource || !isGameOver || roundsPlayed === 0) {
@@ -315,6 +328,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       setSessionTrackCount(null);
       setIsCatalogComplete(false);
       setTimerEndsAt(null);
+      setFrozenTimerRemainingSeconds(null);
       setTimerNow(Date.now());
       resetLives();
 
@@ -351,6 +365,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       setSessionTrackCount(null);
       setIsCatalogComplete(false);
       setTimerEndsAt(null);
+      setFrozenTimerRemainingSeconds(null);
       setTimerNow(Date.now());
       resetLives();
     }
@@ -373,6 +388,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       if (isNewArtistSession && timerDurationSeconds !== null) {
         const startedAt = Date.now();
         setTimerNow(startedAt);
+        setFrozenTimerRemainingSeconds(null);
         setTimerEndsAt(startedAt + timerDurationSeconds * 1000);
       }
       setSeenQuestionTokens((current) =>
@@ -413,6 +429,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       setSessionTrackCount(null);
       setIsCatalogComplete(false);
       setTimerEndsAt(null);
+      setFrozenTimerRemainingSeconds(null);
       setTimerNow(Date.now());
       resetLives();
     }
@@ -449,6 +466,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
       if (timerDurationSeconds !== null && (resetRun || timerEndsAt === null)) {
         const startedAt = Date.now();
         setTimerNow(startedAt);
+        setFrozenTimerRemainingSeconds(null);
         setTimerEndsAt(startedAt + timerDurationSeconds * 1000);
       }
       setSeenQuestionTokens((current) =>
@@ -525,6 +543,7 @@ export function usePlayModeController({ mode, config }: UsePlayModeControllerArg
     setSessionTrackCount(null);
     setIsCatalogComplete(false);
     setTimerEndsAt(null);
+    setFrozenTimerRemainingSeconds(null);
     setTimerNow(Date.now());
     resetLives();
   }

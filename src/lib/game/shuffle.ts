@@ -4,6 +4,8 @@ const VARIANT_MARKER_PATTERN =
   /\s*[\(\[][^)\]]*\b(remaster(?:ed)?|live|edit|mix|version|acoustic|instrumental|karaoke|mono|stereo|feat(?:uring)?|ft)\b[^)\]]*[\)\]]/gi;
 const SUFFIX_VARIANT_PATTERN =
   /\s*[-:]\s*(remaster(?:ed)?(?:\s+\d{4})?|live(?:\s+at.*)?|radio edit|edit|mix|version|acoustic|instrumental|karaoke|mono|stereo|feat(?:uring)?|ft)\b.*$/gi;
+const REMIX_PATTERN = /\b(re-?mix(?:e[ds])?|bootleg|mashup)\b/i;
+const MIX_VARIANT_PATTERN = /(?:[\(\[][^\)\]]*\bmix\b[^\)\]]*[\)\]]|\s[-:]\s*.*\bmix\b)/i;
 const NON_ALPHANUMERIC_PATTERN = /[^a-z0-9]+/gi;
 
 function normalizeTitleKey(title: string): string {
@@ -69,6 +71,18 @@ export function randomItem<T>(items: readonly T[], random: () => number = Math.r
 
 export function filterPreviewableTracks(tracks: readonly NormalizedTrack[]): NormalizedTrack[] {
   return tracks.filter((track) => Boolean(track.previewUrl?.trim()));
+}
+
+export function isRemixTrack(track: NormalizedTrack): boolean {
+  const titleValues = [track.title, track.fullTitle].filter((value): value is string => Boolean(value?.trim()));
+  const hasRemixTitle = titleValues.some((title) => REMIX_PATTERN.test(title) || MIX_VARIANT_PATTERN.test(title));
+  const hasRemixAlbum = track.albumTitle ? REMIX_PATTERN.test(track.albumTitle) : false;
+
+  return hasRemixTitle || hasRemixAlbum;
+}
+
+export function filterPlayableTracks(tracks: readonly NormalizedTrack[]): NormalizedTrack[] {
+  return dedupeTracksByTitle(filterPreviewableTracks(tracks).filter((track) => !isRemixTrack(track)));
 }
 
 export function dedupeTracksByTitle(tracks: readonly NormalizedTrack[]): NormalizedTrack[] {

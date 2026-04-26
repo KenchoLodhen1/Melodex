@@ -1,4 +1,4 @@
-import { dedupeTracksByTitle, filterPreviewableTracks } from "@/lib/game/shuffle";
+import { filterPlayableTracks } from "@/lib/game/shuffle";
 import type { NormalizedTrack } from "@/lib/providers/types";
 
 export const LEADERBOARD_ARTIST_QUERIES = [
@@ -41,7 +41,7 @@ const LEADERBOARD_TRACK_POOL_SIZE = 25;
 export function selectPopularLeaderboardTracks(tracks: readonly NormalizedTrack[]) {
   const originalIndexById = new Map(tracks.map((track, index) => [track.id, index]));
 
-  return dedupeTracksByTitle(filterPreviewableTracks(tracks))
+  return filterPlayableTracks(tracks)
     .sort((leftTrack, rightTrack) => {
       const rankDifference = (rightTrack.rank ?? 0) - (leftTrack.rank ?? 0);
 
