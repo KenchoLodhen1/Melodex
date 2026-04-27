@@ -10,7 +10,21 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   title: "Melodex",
-  description: "Simple music trivia game powered by preview clips."
+  description: "Simple music trivia game powered by preview clips.",
+  icons: {
+    icon: "/Logo.png"
+  },
+  openGraph: {
+    title: "Melodex",
+    description: "A fast music trivia game powered by real preview clips.",
+    images: ["/Logo_Full.png"]
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Melodex",
+    description: "A fast music trivia game powered by real preview clips.",
+    images: ["/Logo_Full.png"]
+  }
 };
 
 type RootLayoutProps = {
