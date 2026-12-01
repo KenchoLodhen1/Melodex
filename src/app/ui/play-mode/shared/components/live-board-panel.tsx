@@ -256,7 +256,7 @@ export function LiveBoardPanel({
       ) : null}
 
       {question ? (
-        <div className="grid gap-4">
+        <div className="@container grid min-w-0 gap-4">
           <div
             className="play-mode-sheen relative scroll-mt-4 overflow-hidden rounded-[1.9rem] border border-white/10 bg-[linear-gradient(135deg,rgba(125,92,255,0.18),rgba(11,15,28,0.96),rgba(45,212,168,0.12))] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
             ref={previewClipRef}
@@ -310,7 +310,7 @@ export function LiveBoardPanel({
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:@min-[42rem]:grid-cols-2">
             {question.options.map((option, index) => (
               <button
                 className={getOptionClassName(option)}
@@ -337,7 +337,7 @@ export function LiveBoardPanel({
 
                   <div className="min-w-0 flex-1">
                     <span className="text-[0.68rem] font-bold uppercase tracking-[0.28em] text-white/40">Option {index + 1}</span>
-                    <span className="mt-1 block text-lg font-semibold text-white">{option.title}</span>
+                    <span className="mt-1 block wrap-anywhere text-lg font-semibold text-white">{option.title}</span>
                     <span className="mt-1 block text-sm text-white/54">{getOptionMetaCopy(option)}</span>
                   </div>
 
