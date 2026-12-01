@@ -140,16 +140,16 @@ Notes:
 
 ## Local Development
 
-Install dependencies:
+Install Node.js 26 LTS, which includes npm. From the project directory, install the locked dependencies:
 
 ```bash
-npm.cmd install
+npm ci
 ```
 
 Start the Next.js dev server:
 
 ```bash
-npm.cmd run dev
+npm run dev
 ```
 
 The app runs on:
@@ -185,13 +185,13 @@ supabase db push
 ## Scripts
 
 ```bash
-npm.cmd run dev        # Start Next.js on port 3030
-npm.cmd run build      # Production build
-npm.cmd run start      # Start production server on port 3030
-npm.cmd run typegen    # Generate Next.js route types
-npm.cmd run typecheck  # Generate route types and run TypeScript
-npm.cmd run test       # Run Vitest
-npm.cmd run clean      # Remove .next and .next-dev
+npm run dev        # Start Next.js on port 3030
+npm run build      # Production build
+npm run start      # Start production server on port 3030
+npm run typegen    # Generate Next.js route types
+npm run typecheck  # Generate route types and run TypeScript
+npm test           # Run Vitest
+npm run clean      # Remove .next and .next-dev
 ```
 
 ## Main Pages
@@ -346,8 +346,8 @@ Typical HTTP mapping:
 Run:
 
 ```bash
-npm.cmd run test
-npm.cmd run typecheck
+npm test
+npm run typecheck
 ```
 
 Current coverage focuses on pure logic:

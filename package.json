@@ -2,6 +2,9 @@
   "name": "melodex",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "clean": "node -e \"['.next','.next-dev'].forEach((dir) => require('fs').rmSync(dir, { recursive: true, force: true }))\"",
     "dev": "next dev -p 3030",
@@ -34,7 +37,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
     "@types/three": "^0.184.0",
