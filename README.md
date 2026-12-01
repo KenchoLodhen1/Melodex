@@ -140,16 +140,16 @@ Notes:
 
 ## Local Development
 
-Install dependencies:
+Install Node.js 26 LTS, which includes npm. From the project directory, install the locked dependencies:
 
 ```bash
-npm.cmd install
+npm ci
 ```
 
 Start the Next.js dev server:
 
 ```bash
-npm.cmd run dev
+npm run dev
 ```
 
 The app runs on:
@@ -167,31 +167,42 @@ npm.cmd run dev
 
 ## Supabase Local Development
 
-This repo includes Supabase config and migrations. If you are working locally with Supabase CLI:
+The Supabase CLI is included in the project's dev dependencies. After running `npm ci`, open Docker Desktop and start Supabase from the project directory.
 
 ```bash
-supabase start
-supabase db reset
-supabase status -o env
+npx supabase start
+npx supabase status -o env
 ```
 
-Use the values from `supabase status -o env` to fill local Supabase env vars. For a hosted project, apply migrations with the Supabase CLI after linking the project:
+The first start downloads the service images and applies the migrations to the new local database. Supabase Studio runs at `http://127.0.0.1:55323`. Use `npx supabase stop` to stop the services and keep your local data.
+
+Copy these three values from `npx supabase status -o env` into your local `.env.local`, then start Melodex with `npm run dev`.
+
+| CLI output | Melodex variable |
+| --- | --- |
+| `API_URL` | `NEXT_PUBLIC_SUPABASE_URL` |
+| `PUBLISHABLE_KEY` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| `SERVICE_ROLE_KEY` | `SUPABASE_SERVICE_ROLE_KEY` (server only) |
+
+For a hosted project, sign in, link it, and preview the migrations. Run the last command to apply them after reviewing the preview.
 
 ```bash
-supabase link --project-ref <project-ref>
-supabase db push
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
 ```
 
 ## Scripts
 
 ```bash
-npm.cmd run dev        # Start Next.js on port 3030
-npm.cmd run build      # Production build
-npm.cmd run start      # Start production server on port 3030
-npm.cmd run typegen    # Generate Next.js route types
-npm.cmd run typecheck  # Generate route types and run TypeScript
-npm.cmd run test       # Run Vitest
-npm.cmd run clean      # Remove .next and .next-dev
+npm run dev        # Start Next.js on port 3030
+npm run build      # Production build
+npm run start      # Start production server on port 3030
+npm run typegen    # Generate Next.js route types
+npm run typecheck  # Generate route types and run TypeScript
+npm test           # Run Vitest
+npm run clean      # Remove .next and .next-dev
 ```
 
 ## Main Pages
@@ -346,8 +357,8 @@ Typical HTTP mapping:
 Run:
 
 ```bash
-npm.cmd run test
-npm.cmd run typecheck
+npm test
+npm run typecheck
 ```
 
 Current coverage focuses on pure logic:
